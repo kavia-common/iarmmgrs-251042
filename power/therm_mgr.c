@@ -71,14 +71,60 @@ extern "C"
 #define RFC_DATA_ThermalProtection_DECLOCK_GRACE_INTERVAL
 #define RFC_DATA_ThermalProtection_DECLOCK_SAFE_THRESHOLD
 
+#ifdef THERMAL_REBOOT_DEF
+#define REBOOT_CRITICAL 110
+#else
+#define REBOOT_CRITICAL 120
+#endif
+#ifdef THERMAL_REBOOT_DEF
+#define REBOOT_CONCERN  102
+#else
+#define REBOOT_CONCERN  112
+#endif
+#ifdef THERMAL_REBOOT_DEF	
+#define REBOOT_SAFE     100
+#else
+#define REBOOT_SAFE     110
+#endif
+#ifdef THERMAL_REBOOT_DEF
+#define DEEPSLEEP_CRITICAL 105
+#else
+#define DEEPSLEEP_CRITICAL 115
+#endif
+#ifdef THERMAL_REBOOT_DEF
+#define DEEPSLEEP_CONCERN  100
+#else
+#define DEEPSLEEP_CONCERN  110
+#endif
+#ifdef THERMAL_REBOOT_DEF
+#define DEEPSLEEP_SAFE     90
+#else
+#define DEEPSLEEP_SAFE     100
+#endif
+#ifdef THERMAL_REBOOT_DEF
+#define DECLOCK_CRITICAL 100
+#else
+#define DECLOCK_CRITICAL 110
+#endif
+#ifdef THERMAL_REBOOT_DEF
+#define DECLOCK_CONCERN  90
+#else
+#define DECLOCK_CONCERN  100
+#endif
+#ifdef THERMAL_REBOOT_DEF
+#define DECLOCK_SAFE     80
+#else
+#define DECLOCK_SAFE     90
+#endif
 
-/* Temperature (in celcus) at which box will ALWAYS be rebooted */
-static int thermal_reboot_critical_threshold        = 120;
+static int thermal_reboot_critical_threshold        = REBOOT_CRITICAL;
+
 /* Temperature (in celcus) at which box will be rebooted after grace_interval has passed
    Timer is started 2 minutes late to give deepsleep logic a chance to work */
-static int thermal_reboot_concern_threshold         = 112;
+static int thermal_reboot_concern_threshold         = REBOOT_CONCERN;
 /* Temperature (in celcus) at which box is considered safe and will stop reboot consideration */
-static int thermal_reboot_safe_threshold            = 110;
+
+static int thermal_reboot_safe_threshold            = REBOOT_SAFE;
 /* The amount of time (in seconds) that must pass after the temperature has reached 'thermal_reboot_concern_threshold'
     and has not fallen below 'thermal_reboot_safe_threshold' before the box will reboot
 
@@ -87,11 +133,11 @@ static int thermal_reboot_grace_interval            = 600;
 
 
 /* Temperature (in celcus) at which box will ALWAYS go to deep sleep */
-static int thermal_deepsleep_critical_threshold     = 115;
+static int thermal_deepsleep_critical_threshold     = DEEPSLEEP_CRITICAL;
 /* Temperature (in celcus) at which box will go to deep sleep after grace_interval has passed */
-static int thermal_deepsleep_concern_threshold      = 110;
+static int thermal_deepsleep_concern_threshold      = DEEPSLEEP_CONCERN;
 /* Temperature (in celcus) at which box is considered safe and will stop deep sleep consideration */
-static int thermal_deepsleep_safe_threshold         = 100;
+static int thermal_deepsleep_safe_threshold         = DEEPSLEEP_SAFE;
 /* The amount of time (in seconds) that must pass after the temperature has reached 'thermal_deepsleep_concern_threshold'
     and has not fallen below 'thermal_deepsleep_safe_threshold' before the box will go to deepsleep
 
@@ -100,11 +146,11 @@ static int thermal_deepsleep_grace_interval         = 600;
 
 
 /* Temperature (in celcus) at which box will ALWAYS be switched to the LOWEST clock mode */
-static int thermal_declock_critical_threshold       = 110;
+static int thermal_declock_critical_threshold       = DECLOCK_CRITICAL;
 /* Temperature (in celcus) at which box will ALWAYS be switched to the middle clock mode */
-static int thermal_declock_concern_threshold        = 100;
+static int thermal_declock_concern_threshold        = DECLOCK_CONCERN;
 /* Temperature (in celcus) at which box will be switched back to highest clock mode after 'thermal_declock_grace_interval' has passed */
-static int thermal_declock_safe_threshold           = 90;
+static int thermal_declock_safe_threshold           = DECLOCK_SAFE;
 /* The amount of time (in seconds) that must pass after to switch from a lower clock mode to a higher clock mode
 
     ***NOTE: All temperature based declock logic will be disabled if 'thermal_declock_grace_interval' is set to 0 ***   */

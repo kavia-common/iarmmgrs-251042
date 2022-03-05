@@ -30,6 +30,7 @@ INCLUDES = -I=$(IARM) -I=$(IARM_MGR) \
 
 AM_CFLAGS = $(INCLUDES) -fPIC -D_REENTRANT -Wall -DGP_VERSION_11 $(CFLAGS_CLIENT)
 
+
 bin_PROGRAMS = mfrMgrMain
 
 mfrMgrMain_SOURCES = mfrMgr.c mfrMgrMain.c mfrMgrInternal.h

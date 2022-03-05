@@ -180,7 +180,7 @@ extern "C" {
 #define KED_DMC_QUERY		0xA00000FEUL
 #define KED_OTR_START		0xB00000FEUL
 #define KED_OTR_STOP		0xC00000FEUL
-
+#define KED_TEST                0xD00000FEUL
 #ifdef __cplusplus
 }
 #endif

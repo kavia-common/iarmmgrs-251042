@@ -100,16 +100,15 @@
 
 #define IARM_BUS_MFRLIB_NAME "MFRLib"     /*!< Well-known Name for MFR libarary */
 
-#define IARM_BUS_MFRLIB_API_GetSerializedData "mfrGetManufacturerData" /*!< Retrives manufacturer specific data from the box*/
-#define IARM_BUS_MFRLIB_API_DeletePDRI        "mfrDeletePDRI"          /*!< delete PDRI image from the box*/
-#define IARM_BUS_MFRLIB_API_ScrubAllBanks     "scrubAllBanks"          /*!< scrub all banks   from the box*/
-#define IARM_BUS_MFRLIB_API_WriteImage        "mfrWriteImage"          /*!< Validate and  Write the image into flash*/
-#define IARM_BUS_MFRLIB_API_WIFI_EraseAllData     "mfrWifiEraseAllData"
-#define IARM_BUS_MFRLIB_API_WIFI_Credentials "mfrWifiCredentials"
 #define IARM_BUS_MFRLIB_API_SetBootLoaderPattern "mfrSetBootloaderPattern" /*!< Sets how the frontpanel LED(s) (and TV backlight on applicable devices) behave when running bootloader.*/
-
+#define IARM_BUS_MFRLIB_API_GetSerializedData 		"mfrGetManufacturerData" /*!< Retrives manufacturer specific data from the box*/
+#define IARM_BUS_MFRLIB_API_SetSerializedData 		"mfrSetManufacturerData" /*!< Retrives manufacturer specific data from the box*/
+#define IARM_BUS_MFRLIB_API_DeletePDRI        		"mfrDeletePDRI"          /*!< delete PDRI image from the box*/
+#define IARM_BUS_MFRLIB_API_ScrubAllBanks     		"scrubAllBanks"          /*!< scrub all banks   from the box*/
+#define IARM_BUS_MFRLIB_API_WriteImage        		"mfrWriteImage"          /*!< Validate and  Write the image into flash*/
+#define IARM_BUS_MFRLIB_API_WIFI_EraseAllData  		"mfrWifiEraseAllData"
+#define IARM_BUS_MFRLIB_API_WIFI_Credentials   		"mfrWifiCredentials"
 #define IARM_BUS_MFRLIB_COMMON_API_WriteImageCb "WriteImageCb"         /*!< This method shall be implemented by the caller calling WriteImage*/
-
 /*! Data size management need to be improved */
 #define HDCP_KEY_MAX_SIZE (1280)
 #define MAX_SERIALIZED_BUF HDCP_KEY_MAX_SIZE
@@ -121,6 +120,11 @@ typedef struct _IARM_Bus_MFRLib_GetSerializedData_Param_t{
     int bufLen;                                      /*!< [out] Indicates length of buffer pointed by pBuffer */
 }IARM_Bus_MFRLib_GetSerializedData_Param_t;
 
+typedef struct _IARM_Bus_MFRLib_SetSerializedData_Param_t{
+    mfrSerializedType_t type;                        /*!< [in] Type of data to be queried*/
+    char buffer[MAX_SERIALIZED_BUF];                 /*!< [out] On success, this will be pointing to a local memory location having expected data*/
+    int bufLen;
+}IARM_Bus_MFRLib_SetSerializedData_Param_t;
 typedef struct _IARM_Bus_MFRLib_WriteImage_Param_t{
     char name[MAX_BUF];                             /*!< [in] the path of the image file in the STB file system. */
     char path[MAX_BUF];                             /*!< [in] the filename of the image file. */
@@ -146,6 +150,7 @@ typedef struct _IARM_BUS_MFRLIB_API_WIFI_Credentials_Param_t{
 	WifiRequestType_t requestType;
 	WIFI_API_RESULT returnVal;	
 }IARM_BUS_MFRLIB_API_WIFI_Credentials_Param_t;
+
 typedef struct _IARM_Bus_MFRLib_SetBLPattern_Param_t{
     mfrBlPattern_t pattern;
 } IARM_Bus_MFRLib_SetBLPattern_Param_t;

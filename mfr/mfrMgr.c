@@ -30,6 +30,7 @@
 #include <memory.h>
 #include <dlfcn.h>
 #include <unistd.h>
+#include <errno.h>
 
 #include "mfrMgrInternal.h"
 #include "mfrMgr.h"
@@ -50,31 +51,96 @@ static IARM_Result_t getSerializedData_(void *arg)
     mfrError_t err = mfrERR_NONE;
     mfrSerializedData_t data;
     errno_t safec_rc = -1;
-
+    int i;
+   
     err = mfrGetSerializedData((mfrSerializedType_t)(param->type), &(data));
 
     if(mfrERR_NONE == err)
     {
-        safec_rc = memcpy_s(param->buffer, sizeof(param->buffer), data.buf, data.bufLen);
-
-        if(safec_rc != EOK)
+#ifdef PANEL_SERIALIZATION_TYPES
+    	    if((param->type == mfrSERIALIZED_TYPE_PANEL_HDMI_WB_DATA_NORMAL) || (param->type == mfrSERIALIZED_TYPE_PANEL_HDMI_WB_DATA_COLD)|| \
+	(param->type == mfrSERIALIZED_TYPE_PANEL_HDMI_WB_DATA_WARM)|| (param->type == mfrSERIALIZED_TYPE_PANEL_HDMI_WB_DATA_USER) || \
+	(param->type == mfrSERIALIZED_TYPE_PANEL_TV_WB_DATA_NORMAL) || (param->type == mfrSERIALIZED_TYPE_PANEL_TV_WB_DATA_COLD)|| \
+	(param->type == mfrSERIALIZED_TYPE_PANEL_TV_WB_DATA_WARM)|| (param->type == mfrSERIALIZED_TYPE_PANEL_TV_WB_DATA_USER) || \
+	(param->type == mfrSERIALIZED_TYPE_PANEL_AV_WB_DATA_NORMAL) || (param->type == mfrSERIALIZED_TYPE_PANEL_AV_WB_DATA_COLD)|| \
+	(param->type == mfrSERIALIZED_TYPE_PANEL_AV_WB_DATA_WARM)|| (param->type == mfrSERIALIZED_TYPE_PANEL_AV_WB_DATA_USER))
+        {
+             for( i=0 ; i < sizeof(WBData_Color_t); i++ )
+             param->buffer[i] = data.buf[i];
+	}
+    	else{
+#endif
+	safec_rc = memcpy_s(param->buffer, sizeof(param->buffer), data.buf, data.bufLen);
+    	if(safec_rc != EOK)
             {
                 ERR_CHK(safec_rc);
                 if(data.freeBuf)
-                    {
-                        data.freeBuf(data.buf);
-                    }
+                {
+                    data.freeBuf(data.buf);
+                }
                 return IARM_RESULT_INVALID_PARAM;
             }
-
-        param->bufLen = data.bufLen;
-        if(data.freeBuf)
+            param->bufLen = data.bufLen;
+#ifdef PANEL_SERIALIZATION_TYPES   
+      	}
+#endif
+	if(data.freeBuf)
         {
              data.freeBuf(data.buf);
         }
 	retCode=IARM_RESULT_SUCCESS;
     }
     return retCode;
+}
+static IARM_Result_t setSerializedData_(void *arg)
+{
+   typedef mfrError_t (*mfrSerializedData_t)(void);
+   LOG("In setSerializedData_\n");
+#ifndef RDK_MFRLIB_NAME
+    LOG("Please define RDK_MFRLIB_NAME and Exiting setSerializedData_\r\n");
+   
+    return IARM_RESULT_INVALID_STATE;
+#else
+    mfrError_t err = mfrERR_NONE;
+    mfrSerializedData_t data;
+ 
+    static mfrSerializedData_t func = 0;
+  
+    if (func == 0) {
+        void *dllib = dlopen(RDK_MFRLIB_NAME, RTLD_LAZY);
+        if (dllib) {
+            func = (mfrSerializedData_t) dlsym(dllib, "mfrSetSerializedData");
+            if (func) {
+                LOG("mfrSetSerializedData(void) is defined and loaded\r\n");
+            }
+            else {
+		    LOG("mfrSetSerializedData(void) is not defined\r\n");
+		    dlclose(dllib);
+		    return IARM_RESULT_INVALID_STATE;
+	    }
+	    dlclose(dllib);
+	}
+	else {
+		LOG("Opening RDK_MFRLIB_NAME [%s] failed\r\n", RDK_MFRLIB_NAME);
+		return IARM_RESULT_INVALID_STATE;
+	}
+    }
+
+    IARM_Result_t retCode = IARM_RESULT_INVALID_STATE;
+
+    if (func) {
+
+	    err = func();
+
+	    if(mfrERR_NONE == err)
+	    {
+		    LOG("Calling mfrSetSerializedData returned err %d\r\n", err);
+		    retCode = IARM_RESULT_SUCCESS;
+	    }
+    }
+    return retCode;
+#endif
+
 }
 
 static IARM_Result_t deletePDRI_(void *arg)
@@ -305,10 +371,10 @@ static void writeImageCb(mfrUpgradeStatus_t status, void *cbData)
                 return;
             }
 
-    } 
+    }
 
-    IARM_Bus_Call(writeImageCbModule,IARM_BUS_MFRLIB_COMMON_API_WriteImageCb, &param, sizeof(IARM_Bus_MFRLib_CommonAPI_WriteImageCb_Param_t)); 
-    
+    IARM_Bus_Call(writeImageCbModule,IARM_BUS_MFRLIB_COMMON_API_WriteImageCb, &param, sizeof(IARM_Bus_MFRLib_CommonAPI_WriteImageCb_Param_t));
+
     lastStatus = status;
 }
 
@@ -457,7 +523,6 @@ IARM_Result_t setBootloaderPattern_(void *arg)
 #endif
 }
 
-
 IARM_Result_t MFRLib_Start(void)
 {
     IARM_Result_t err = IARM_RESULT_SUCCESS;
@@ -496,8 +561,13 @@ IARM_Result_t MFRLib_Start(void)
             LOG("Error registering call(getSerializedData) in IARM.. error code : %d\n",err);
             break;
         }
-
-        err = IARM_Bus_RegisterCall(IARM_BUS_MFRLIB_API_DeletePDRI, deletePDRI_);
+	err = IARM_Bus_RegisterCall(IARM_BUS_MFRLIB_API_SetSerializedData,setSerializedData_);
+	if(IARM_RESULT_SUCCESS != err)
+	{
+		LOG("Error registering call(setSerializedData) in IARM.. error code : %d\n",err);
+		break;
+	}
+	err = IARM_Bus_RegisterCall(IARM_BUS_MFRLIB_API_DeletePDRI, deletePDRI_);
         if(IARM_RESULT_SUCCESS != err)
         {
             LOG("Error registering call(deletePDRI) in IARM.. error code : %d\n",err);
@@ -526,22 +596,19 @@ IARM_Result_t MFRLib_Start(void)
             break;
         }
 #ifdef ENABLE_MFR_WIFI
-        err = IARM_Bus_RegisterCall(IARM_BUS_MFRLIB_API_WIFI_EraseAllData, mfrWifiEraseAllData_);
+	err = IARM_Bus_RegisterCall(IARM_BUS_MFRLIB_API_WIFI_EraseAllData, mfrWifiEraseAllData_);
 
-        if(IARM_RESULT_SUCCESS != err)
-        {
+        if(IARM_RESULT_SUCCESS != err) {
             LOG("Error registering call(wifiEraseAllData) in IARM.. error code : %d\n",err);
             break;
         }
         err = IARM_Bus_RegisterCall(IARM_BUS_MFRLIB_API_WIFI_Credentials, mfrWifiCredentials_);
 
-        if(IARM_RESULT_SUCCESS != err)
-        {
+        if(IARM_RESULT_SUCCESS != err) {
             LOG("Error registering call(mfrWifiGetCredentials) in IARM.. error code : %d\n",err);
             break;
         }
-        
-#endif
+#endif 
     }while(0);
 
     if(err != IARM_RESULT_SUCCESS)

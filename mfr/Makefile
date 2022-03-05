@@ -113,8 +113,11 @@ ifeq ($(RDK_PLATFORM_SOC), rpi)
 endif	
 ifeq ($(COMCAST_PLATFORM), XI4)
 	$(CC) $(CFLAGS) $(LDFLAGS) mfrMgr.o mfrMgrMain.o -o $(EXECUTABLE) 
-endif	
-
+endif
+ifeq ($(SKY_PLATFORM), 1)
+@echo "Building $(EXECUTABLE) ...."
+	$(CC) $(CFLAGS) $(LDFLAGS) $(MFR_LDFLAGS) mfrMgr.o mfrMgrMain.o -o $(EXECUTABLE)
+endif 
 %.o: %.c
 	@echo "Building $@ ...."
 ifeq ($(RDK_PLATFORM_SOC), broadcom)

@@ -31,6 +31,7 @@
 
 #include <stdlib.h>
 #include <stdint.h>
+#include <stdbool.h>
 
 typedef enum _mfrError_t {
     mfrERR_NONE = 0,
@@ -40,8 +41,38 @@ typedef enum _mfrError_t {
     mfrERR_OPERATION_NOT_SUPPORTED,
     mfrERR_UNKNOWN,
     /* Please add Error Code here */
+    mfrERR_MEMORY_EXHAUSTED,
+    mfrERR_SRC_FILE_ERROR,
+    mfrERR_WRITE_FLASH_FAILED,
+    mfrERR_UPDATE_BOOT_PARAMS_FAILED,
+    mfrERR_FAILED_CRC_CHECK,
+    mfrERR_BAD_IMAGE_HEADER,
+    mfrERR_IMPROPER_SIGNATURE,
+    mfrERR_IMAGE_TOO_BIG,
+    mfrERR_FAILED_INVALID_SIGNING_TIME,
+    mfrERR_FAILED_INVALID_SVN,
+    mfrERR_FAILED_IMAGE_SIGNING_TIME_OLDER,
+    mfrERR_FAILED_IMAGE_SVN_OLDER,
+    mfrERR_FAILED_SAME_DRI_CODE_VERSION,
+    mfrERR_FAILED_SAME_PCI_CODE_VERSION,
+    mfrERR_IMAGE_FILE_OPEN_FAILED,
+    mfrERR_GET_FLASHED_IMAGE_DETAILS_FAILED,
+    mfrERR_FLASH_VERIFY_FAILED,
 } mfrError_t;
 
+typedef struct __attribute__((__packed__)) _alsData {
+ unsigned short luxVal;
+ unsigned short alsVal;
+}alsData_t;
+
+typedef struct _WBData_Color {
+     unsigned int r_gain;
+     unsigned int g_gain;
+     unsigned int b_gain;
+     int r_offset;
+     int g_offset;
+     int b_offset;
+}WBData_Color_t;
 typedef struct _mfrSerializedData_t {
     char * buf;                        // buffer containing the data read.
     size_t bufLen;                     // length of the data buffer;
@@ -67,20 +98,75 @@ typedef enum _mfrSerializedType_t {
     mfrSERIALIZED_TYPE_BLUETOOTHMAC,
     mfrSERIALIZED_TYPE_WPSPIN,
     mfrSERIALIZED_TYPE_MANUFACTURING_SERIALNUMBER,
+    mfrSERIALIZED_TYPE_ETHERNETMAC,
+    mfrSERIALIZED_TYPE_ESTBMAC,
+    mfrSERIALIZED_TYPE_RF4CEMAC,
+    mfrSERIALIZED_TYPE_PROVISIONED_MODELNAME,
+    mfrSERIALIZED_TYPE_PMI,
+    mfrSERIALIZED_TYPE_HWID,
+    mfrSERIALIZED_TYPE_MODELNUMBER,
+    /* boot data */
+    mfrSERIALIZED_TYPE_SOC_ID,
+    mfrSERIALIZED_TYPE_IMAGENAME,
+    mfrSERIALIZED_TYPE_IMAGETYPE,
+    mfrSERIALIZED_TYPE_BLVERSION,
+    /* provisional data */
+    mfrSERIALIZED_TYPE_REGION,
+    /* other data */
+    mfrSERIALIZED_TYPE_BDRIVERSION,
+    /* led data */
+    mfrSERIALIZED_TYPE_LED_WHITE_LEVEL,
+    mfrSERIALIZED_TYPE_LED_PATTERN,
     mfrSERIALIZED_TYPE_MAX,
+#ifdef PANEL_SERIALIZATION_TYPES
+    mfrSERIALIZED_TYPE_COREBOARD_SERIALNUMBER=0x51,
+    mfrSERIALIZED_TYPE_FACTORYBOOT,
+    mfrSERIALIZED_TYPE_COUNTRYCODE,
+    mfrSERIALIZED_TYPE_LANGUAGECODE,
+    mfrSERIALIZED_TYPE_MANUFACTURERDATA,
+    mfrSERIALIZED_TYPE_CPD_SIZE,
+    mfrSERIALIZED_TYPE_PANEL_ID,
+    mfrSERIALIZED_TYPE_PANEL_TYPE,
+    mfrSERIALIZED_TYPE_PANEL_HDMI_WB_DATA_NORMAL,
+    mfrSERIALIZED_TYPE_PANEL_HDMI_WB_DATA_COLD,
+    mfrSERIALIZED_TYPE_PANEL_HDMI_WB_DATA_WARM,
+    mfrSERIALIZED_TYPE_PANEL_HDMI_WB_DATA_USER,
+    mfrSERIALIZED_TYPE_PANEL_TV_WB_DATA_NORMAL,
+    mfrSERIALIZED_TYPE_PANEL_TV_WB_DATA_COLD,
+    mfrSERIALIZED_TYPE_PANEL_TV_WB_DATA_WARM,
+    mfrSERIALIZED_TYPE_PANEL_TV_WB_DATA_USER,
+    mfrSERIALIZED_TYPE_PANEL_AV_WB_DATA_NORMAL,
+    mfrSERIALIZED_TYPE_PANEL_AV_WB_DATA_COLD,
+    mfrSERIALIZED_TYPE_PANEL_AV_WB_DATA_WARM,
+    mfrSERIALIZED_TYPE_PANEL_AV_WB_DATA_USER,
+    mfrSERIALIZED_TYPE_PANEL_DTB_VERSION,
+    mfrSERIALIZED_TYPE_PANEL_DTB_DATA_SIZE,
+    mfrSERIALIZED_TYPE_PANEL_DTB_DATA,
+    /* panel data*/
+    mfrSERIALIZED_TYPE_PANEL_DATA_FUNCTION_STATUS,
+    mfrSERIALIZED_TYPE_PANEL_DATA_AGEING_TIME,
+    mfrSERIALIZED_TYPE_PANEL_DATA_POWER_ON_TIME,
+    mfrSERIALIZED_TYPE_PANEL_DATA_BACKLIGHT_TIME,
+    mfrSERIALIZED_TYPE_PANEL_DATA_VALID,
+    mfrSERIALIZED_TYPE_PANEL_DATA_TPV_APP_VERSION,
+    mfrSERIALIZED_TYPE_PANEL_ALS_CALIBRATION_INDEX0,
+    mfrSERIALIZED_TYPE_PANEL_ALS_CALIBRATION_INDEX1,
+    mfrSERIALIZED_TYPE_MAX_PANEL,
+#endif
 } mfrSerializedType_t;
 
 typedef enum _mfrImageType_t {
     mfrIMAGE_TYPE_CDL,
     mfrIMAGE_TYPE_RCDL,
+    mfrUPGRADE_IMAGE_MONOLITHIC,
+    mfrUPGRADE_IMAGE_PACKAGEHEADER
 } mfrImageType_t;
 
 typedef enum _mfrUpgradeProgress_t {
   mfrUPGRADE_PROGRESS_NOT_STARTED = 0,
-  mfrUPGRADE_PROGRESS_STARTED, 
+  mfrUPGRADE_PROGRESS_STARTED,
   mfrUPGRADE_PROGRESS_ABORTED,
   mfrUPGRADE_PROGRESS_COMPLETED,
-
 } mfrUpgradeProgress_t;
 
 typedef enum _mfrBlPattern_t
@@ -97,11 +183,10 @@ typedef struct _mfrUpgradeStatus_t {
 } mfrUpgradeStatus_t;
 
 typedef struct _mfrUpgradeStatusNotify_t {
-    void * cbData;
-    void (*cb) (mfrUpgradeStatus_t status, void *cbData);
-    int interval; // number of seconds between two callbacks. 0 means invoking callback only once to report final upgrade result.
+   void * cbData;
+   void (*cb) (mfrUpgradeStatus_t status, void *cbData);
+   int interval; // number of seconds between two callbacks. 0 means invoking callback only once to report final upgrade result.
 } mfrUpgradeStatusNotify_t;
-
 
 /**
  * @brief Initialize the mfr library.  
@@ -113,8 +198,17 @@ typedef struct _mfrUpgradeStatusNotify_t {
  * @return Error Code:  If error code is returned, the init has failed.
  */
 mfrError_t mfr_init( void );
-
-
+/**
+ * @brief Initialize the mfr partition.
+ * mfr_init invokes this mfr_partition_init.
+ * This function should be call once before accessing serialized data.
+ *
+ * @param [in]  :  None.
+ * @param [out] :  None.
+ *
+ * @return Error Code:  If error code is returned, the init has failed.
+*/
+mfrError_t mfr_partition_init(void);
 /**
  * @brief Retrieve Serialized Read-Only data from device.  The serialized data is returned as a byte stream. It is upto the
  * application to deserialize and make sense of the data returned.   Please note that even if the serialized data returned is 
@@ -126,15 +220,20 @@ mfrError_t mfr_init( void );
  * @return Error Code:  If error code is returned, the read has failed and values in data should not be used.
  */
 mfrError_t mfrGetSerializedData( mfrSerializedType_t type,  mfrSerializedData_t *data );
-
 /**
-* @brief Validate and  Write the image into flash.  The process should follow these major steps:
-*    1) Validate headers, manufacturer, model.
-*    2) Perform Signature check.
-*    3) Flash the image.
-*    4) Perform CRC on flashed nvram.
-*    5) Update boot params and switch banks to prepare for a reboot event.
-*    6) All upgrades should be done in the alternate bank. The current bank should not be disturbed at any cost.
+ * @brief Sets R/W Serialized data on device.
+ *
+ * @param [in] type:  specifies the serialized data to write.
+ * @param [in]data:  contains information about the data (buffer location, length, and func to free the buffer).
+ *
+ * @return Error Code:  If error code is returned, the write has failed and values in data should not be used.
+ */
+mfrError_t mfrSetSerializedData( mfrSerializedType_t type,  mfrSerializedData_t *data);
+/**
+* @brief Write the image into flash.  The process should follow these major steps:
+*    1) Flash the image.
+*    2) Update boot params and switch banks to prepare for a reboot event.
+*    3) All upgrades should be done in the alternate bank. The current bank should not be disturbed at any cost.
 *         i.e. a second upgrade will before a reboot will overwrite the non-current bank only.
 *
 *    State Transition:
@@ -151,7 +250,6 @@ mfrError_t mfrGetSerializedData( mfrSerializedType_t type,  mfrSerializedData_t 
 * @return Error Code:  If error code is returned, the image flashing is not initiated..
 */
 mfrError_t mfrWriteImage(const char *name,  const char *path, mfrImageType_t type,  mfrUpgradeStatusNotify_t notify);
-
 /**
 * @brief Delete the P-DRI image if it is present
 *
@@ -165,8 +263,6 @@ mfrError_t mfrDeletePDRI(void);
 * @return Error Code:  Return mfrERR_NONE if the images are scrubbed, mfrERR_GENERAL if scrubbing fails
 */
 mfrError_t mfrScrubAllBanks(void);
-
-
 /**
 * @brief Sets how the frontpanel LED(s) (and TV backlight on applicable devices) behave when running bootloader.
 * @param [in] pattern : options are defined by enum mfrBlPattern_t.
