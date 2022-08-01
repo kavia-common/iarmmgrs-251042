@@ -26,6 +26,11 @@
 * @defgroup power
 * @{
 **/
+
+#ifdef ENABLE_THERMAL_PROTECTION
+#include <glib.h>
+#endif
+
 #ifdef __cplusplus
 extern "C"
 {
@@ -36,7 +41,6 @@ extern "C"
 #include <sys/time.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <glib.h>
 #include <unistd.h>
 #include "pwrMgr.h"
 #include "mfr_temperature.h"
