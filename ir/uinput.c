@@ -29,7 +29,7 @@
 #include <unistd.h>
 
 #include "irMgrInternal.h"
-#if defined _SKQ_KEY_MAP_1_
+#if defined _SKQ_KEY_MAP_1_ || defined PLATCO_REMOTE_SUPPORT
   #include "IrInputRemoteKeyCodes_SkyQ.h"
 #else
   #include "IrInputRemoteKeyCodes.h"
@@ -97,6 +97,123 @@ static uint32_t getKeyValue(uint32_t keyType)
     return 0;
 }
 
+#if defined _SKQ_KEY_MAP_1_ || defined PLATCO_REMOTE_SUPPORT
+//Scancode Mapping
+typedef struct {
+        int iKeyCode;
+    int iScanCode;
+} Sky_keycodeMap;
+static Sky_keycodeMap kSkyKeycodeMapTable [] =
+{
+        {KED_TVPOWER, 0x0C},
+        {KED_MENU, 0xCC},
+        {KED_GUIDE, 0xCC},
+        {KED_STAR, 0x80},
+
+        {KED_DIGIT1, 0x01},
+        {KED_DIGIT2, 0x02},
+        {KED_DIGIT3, 0x03},
+        {KED_DIGIT4, 0x04},
+        {KED_DIGIT5, 0x05},
+        {KED_DIGIT6, 0x06},
+        {KED_DIGIT7, 0x07},
+        {KED_DIGIT8, 0x08},
+        {KED_DIGIT9, 0x09},
+        {KED_DIGIT0, 0x00},
+
+        {KED_ARROWUP, 0x58},
+        {KED_CHANNELUP, 0x58},
+        {KED_ARROWDOWN, 0x59},
+        {KED_CHANNELDOWN, 0x59},
+        {KED_ARROWLEFT, 0x5A},
+        {KED_ARROWRIGHT, 0x5B},
+        {KED_SELECT, 0x5C},
+
+        {KED_MUTE, 0x0D},
+        {KED_VOLUMEUP, 0x10},
+        {KED_VOLUMEDOWN, 0x11},
+        {KED_PAGEUP, 0x20},
+        {KED_PAGEDOWN, 0x21},
+
+        {KED_PLAY, 0x3E},
+        {KED_PAUSE, 0x3E},
+        {KED_FASTFORWARD, 0x28},
+        {KED_REWIND, 0x3D},
+
+        {KED_EXIT, 0x83},
+        {KED_SEARCH, 0x7E},
+        {KED_RECORD, 0x40},
+
+        {KED_INFO, 0xCB},
+
+        {KED_KEYC, 0x6D},
+        {KED_KEYD, 0x6E},
+        {KED_KEYA, 0x6F},
+        {KED_KEYB, 0x70},
+
+        {KED_PERIOD, 0xF5},
+        {KED_ONDEMAND, 0xF5},
+        {KED_HELP, 0x81},
+
+        {KED_INPUTKEY, 0x29},
+        {KED_POUND, 0x47}
+};
+
+static int getScanCode(int keycode, int *uScanCode)
+{
+    unsigned char i;
+
+    for (i=0; i < (sizeof(kSkyKeycodeMapTable)/sizeof(kSkyKeycodeMapTable[0])); i++)
+    {
+        if (kSkyKeycodeMapTable[i].iKeyCode == keycode)
+        {
+            *uScanCode = kSkyKeycodeMapTable[i].iScanCode;
+            return kSkyKeycodeMapTable[i].iScanCode;
+        }
+    }
+
+    printf("UNrecognized Key code %d \r\n", keycode);
+    return KED_UNDEFINEDKEY;
+}
+#endif
+
+#if defined _SKQ_KEY_MAP_1_ || defined PLATCO_REMOTE_SUPPORT
+static void udispatcher_internal(int scancode, int code, int value)
+{
+    int ret = -1;
+    struct input_event ev;
+    memset(&ev, 0, sizeof(ev));
+    gettimeofday(&ev.time, NULL);
+    ev.type = EV_MSC;
+    ev.code = MSC_SCAN;
+    ev.value = scancode;
+    ret = write(devFd, &ev, sizeof(ev));
+
+    if (ret == sizeof(ev)) {
+        ev.type = EV_KEY;
+        ev.code = code;
+        ev.value = value;
+        ret = write(devFd, &ev, sizeof(ev));
+
+        if (ret == sizeof(ev)) {
+            /* reuse same timestamp */
+            ev.type = EV_SYN;
+            ev.code = SYN_REPORT;
+            ev.value = 0;
+            ret = write(devFd, &ev, sizeof(ev));
+        }
+        else {
+            perror("uinput write key failed\r\n");
+            UINPUT_term();
+        }
+    }
+    else
+    {
+        perror("uinput write key failed\r\n");
+        UINPUT_term();
+    }
+}
+#else
 static void udispatcher_internal(int code, int value)
 {
     int ret = -1;
@@ -120,40 +237,7 @@ static void udispatcher_internal(int code, int value)
     }
 }
 
-#if defined _SKQ_KEY_MAP_1_
-static void udispatcherScancode_internal(int scancode, int code, int value)
-{
-    int ret = -1;
-    struct input_event ev;
-    memset(&ev, 0, sizeof(ev));
-    gettimeofday(&ev.time, NULL);
-    ev.type = EV_MSC;
-    ev.code = MSC_SCAN;
-    ev.value = scancode;
-    ret = write(devFd, &ev, sizeof(ev));
-    if (ret == sizeof(ev)) {
-        ev.type = EV_KEY;
-        ev.code = code;
-        ev.value = value;
-        ret = write(devFd, &ev, sizeof(ev));
-        if (ret == sizeof(ev)) {
-            /* reuse same timestamp */
-            ev.type = EV_SYN;
-            ev.code = SYN_REPORT;
-            ev.value = 0;
-            ret = write(devFd, &ev, sizeof(ev));
-        }
-        else {
-            perror("uinput write key failed\r\n");
-            UINPUT_term();
-        }
-    }
-    else
-    {
-        perror("uinput write key failed\r\n");
-        UINPUT_term();
-    }
-}
+
 #endif /*End of _SKQ_KEY_MAP_1_*/
 
 static void udispatcher (int keyCode, int keyType, int source)
@@ -174,6 +258,22 @@ static void udispatcher (int keyCode, int keyType, int source)
          *
          *  Do not send Modifier on REPEAT event.
          */
+#if defined _SKQ_KEY_MAP_1_ || defined PLATCO_REMOTE_SUPPORT
+        int uScanCode = KED_UNDEFINEDKEY;
+        getScanCode (keyCode, &uScanCode);
+        if ((keyType == KET_KEYDOWN)) {
+            if (uModi != _KEY_INVALID) {
+                udispatcher_internal(uScanCode,uModi, value);
+            }
+        }
+        udispatcher_internal(uScanCode,(int)uCode, (int)value);
+        if ((keyType == KET_KEYUP)) {
+            if (uModi != _KEY_INVALID) {
+                udispatcher_internal(uScanCode,uModi, value);
+            }
+        }
+#else
+
         if ((keyType == KET_KEYDOWN)) {
             if (uModi != _KEY_INVALID) {
                 udispatcher_internal(uModi, value);
@@ -185,49 +285,12 @@ static void udispatcher (int keyCode, int keyType, int source)
                 udispatcher_internal(uModi, value);
             }
         }
+#endif
     }
 }
 
-#if defined _SKQ_KEY_MAP_1_
-static void udispatcherScancode (int scanCode, int keyCode, int keyType, int source)
-{
-    printf("%s %d uinput received Key code= %d 0x%x  keyType= %d 0x%x \r\n", __FUNCTION__, __LINE__, keyCode, keyCode, keyType, keyType);
-    if (devFd >= 0) {
-        static const char * type2str[] = {"KEY_UP", "KEY_DOWN", "KEY_REPEAT"};
-        uint32_t uCode = _KEY_INVALID;
-        uint32_t uModi = _KEY_INVALID;
-        uint32_t value = 0;
-
-        getKeyCode(keyCode, &uCode, &uModi);
-        value = getKeyValue(keyType);
-        printf("IR-Keyboard Regular Key: IR=%x key=%x Modifier=%x val=%x [%s]\r\n", keyCode, uCode, uModi, value, type2str[value]);
-        /*
-         *  Send Modifier KEY_DOWN and KEY_UP event
-         *  along with keycode's DOWN and UP event.
-         *
-         *  Do not send Modifier on REPEAT event.
-         */
-        if ((keyType == KET_KEYDOWN)) {
-            if (uModi != _KEY_INVALID) {
-                udispatcherScancode_internal(scanCode, uModi, value);
-            }
-        }
-        udispatcherScancode_internal(scanCode, (int)uCode, (int)value);
-        if ((keyType == KET_KEYUP)) {
-            if (uModi != _KEY_INVALID) {
-                udispatcherScancode_internal(scanCode, uModi, value);
-            }
-        }
-    }
-}
-#endif /*End of _SKQ_KEY_MAP_1_*/
 
 int UINPUT_init()
-{
-    return UINPUT_init_src (IRMGR_UINPUT_SRC_IRMGR);
-}
-
-int UINPUT_init_src(IRMg_UINPUT_Src_t eSrc)
 {
 #ifndef UINPUT_VERSION
 #define UINPUT_VERSION (0)
@@ -243,7 +306,7 @@ int UINPUT_init_src(IRMg_UINPUT_Src_t eSrc)
             //Add event types
             ret = ioctl(fd, UI_SET_EVBIT, EV_KEY);
             ret = ioctl(fd, UI_SET_EVBIT, EV_SYN);
-#if defined _SKQ_KEY_MAP_1_
+#if defined _SKQ_KEY_MAP_1_ || defined PLATCO_REMOTE_SUPPORT
             ret = ioctl(fd, UI_SET_EVBIT, EV_MSC);
             ret = ioctl(fd, UI_SET_MSCBIT, MSC_SCAN);
 #endif /*End of _SKQ_KEY_MAP_1_*/
@@ -264,16 +327,11 @@ int UINPUT_init_src(IRMg_UINPUT_Src_t eSrc)
         if (ret == 0)
         {
             struct uinput_setup usetup;
-            if (IRMGR_UINPUT_SRC_KEYSIM == eSrc) {
-#if defined _SKQ_KEY_MAP_1_
+#if defined _SKQ_KEY_MAP_1_ || defined PLATCO_REMOTE_SUPPORT
                 UINPUT_SETUP_ID_SKY_KEYSIM(usetup);
 #else
                 UINPUT_SETUP_ID(usetup);
 #endif /*End of _SKQ_KEY_MAP_1_*/
-            }
-            else {
-                UINPUT_SETUP_ID(usetup);
-            }
             ret = ioctl(fd, UI_DEV_SETUP, &usetup);
         }
 #else
@@ -281,16 +339,11 @@ int UINPUT_init_src(IRMg_UINPUT_Src_t eSrc)
         {
             /* Legacy uinput appraoch */
             struct uinput_user_dev uidev;
-            if (IRMGR_UINPUT_SRC_KEYSIM == eSrc) {
-#if defined _SKQ_KEY_MAP_1_
+#if defined _SKQ_KEY_MAP_1_ || defined PLATCO_REMOTE_SUPPORT
                 UINPUT_SETUP_ID_SKY_KEYSIM(uidev);
 #else
                 UINPUT_SETUP_ID(uidev);
 #endif /*End of _SKQ_KEY_MAP_1_*/
-            }
-            else {
-                UINPUT_SETUP_ID(uidev);
-            }
             ret = write(fd, &uidev, sizeof(uidev));
             printf("write uinput_user_dev return %d vs %d\r\n", ret, sizeof(uidev));
             ret = ((ret == sizeof(uidev)) ? 0 :  -1);
@@ -327,14 +380,6 @@ uinput_dispatcher_t UINPUT_GetDispatcher(void)
     if (devFd >= 0) return udispatcher;
     else return NULL;
 }
-
-#if defined _SKQ_KEY_MAP_1_
-uinput_dispatcherScancode_t UINPUT_GetDispatcherScancode(void)
-{
-    if (devFd >= 0) return udispatcherScancode;
-    else return NULL;
-}
-#endif
 
 int UINPUT_term()
 {

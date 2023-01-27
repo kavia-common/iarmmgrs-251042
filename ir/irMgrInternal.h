@@ -89,9 +89,6 @@ printf(FORMAT, __VA_ARGS__);\
 #endif
 
 
-#if defined _SKQ_KEY_MAP_1_
-typedef void (* uinput_dispatcherScancode_t) (int scanCode, int keyCode, int keyType, int source);
-#endif
 typedef void (* uinput_dispatcher_t) (int keyCode, int keyType, int source);
 
 /** @addtogroup IARM_BUS_IRMGR_INTERNAL_API IARM-Bus IR Manager internal API.
@@ -143,12 +140,6 @@ IARM_Result_t IRMgr_Register_uinput(uinput_dispatcher_t f);
 extern "C" { 
 #endif
 
-typedef enum _IRMgr_UINPUTSrc {
-    IRMGR_UINPUT_SRC_IRMGR,
-    IRMGR_UINPUT_SRC_KEYSIM,
-    IRMGR_UINPUT_SRC_MAX
-} IRMg_UINPUT_Src_t;
-
 
 /**
  * @brief uinput module init.
@@ -159,18 +150,12 @@ typedef enum _IRMgr_UINPUTSrc {
  */
 int UINPUT_init(void);
 
-int UINPUT_init_src(IRMg_UINPUT_Src_t eSrc);
-
 /**
  * @brief get the dispather that will listen for IARM  IR 
  *
  * @return NULL if uinput is not available.
  */
 uinput_dispatcher_t UINPUT_GetDispatcher(void);
-
-#if defined _SKQ_KEY_MAP_1_
-uinput_dispatcherScancode_t UINPUT_GetDispatcherScancode(void);
-#endif
 
 /**
  * @brief uinput module term.
