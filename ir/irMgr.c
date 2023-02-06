@@ -69,27 +69,6 @@ static unsigned int gRepeatKeyInterval = 50;
 static int numKeyRepeats = 0;
 static int keyLogStatus = 1;
 
-#ifndef NO_RF4CE
-#ifdef RF4CE_GENMSO_API
-clock_t Rf4ceAutoBindClock=0;
-static pthread_t eRf4ceAutoBindOffThreadID;
-static void* _Rf4ceAutoBindOffThreadFunc(void *arg);
-int getTimeMs();
-#elif defined(RF4CE_API)
-clock_t Rf4ceAutoBindClock=0;
-static pthread_t eRf4ceAutoBindOffThreadID;
-static void* _Rf4ceAutoBindOffThreadFunc(void *arg);
-int getTimeMs();
-#elif defined(RF4CE_GPMSO_API)
-clock_t Rf4ceAutoBindClock=0;
-static pthread_t eRf4ceAutoBindOffThreadID;
-static void* _Rf4ceAutoBindOffThreadFunc(void *arg);
-int getTimeMs();
-#else
-#warning "No RF4CE API defined"
-#endif 
-#endif	// NO_RF4CE
-
 //For handling LAST key as an exit key when holding it down
 static pthread_t eLASTKeyTimerThreadID;
 static void* _LASTKeyTimerThreadFunc(void *arg);
@@ -122,18 +101,7 @@ static void _logEventHandler(const char *owner, IARM_EventId_t eventId, void *da
 #include "ctrlm_ipc_rcu.h"
     static void _ctrlmEventHandler(const char *owner, IARM_EventId_t eventId, void *data, size_t len);
 #else
-#ifdef RF4CE_GENMSO_API
-#include "rf4ceMgr.h"
-	static void _rfEventHandler(const char *owner, IARM_EventId_t eventId, void *data, size_t len);
-#elif defined(RF4CE_API)
-#include "rf4ceMgr.h"
-        static void _rf4ceEventHandler(const char *owner, IARM_EventId_t eventId, void *data, size_t len);
-#elif defined(RF4CE_GPMSO_API)
-#include "rf4ceMgr.h"
-	static void _gpEventHandler(const char *owner, IARM_EventId_t eventId, void *data, size_t len);
-#else
 #warning "No RF4CE API defined"
-#endif 
 #endif  // USE_UNIFIED_CONTROL_MGR_API_1
 #endif  // NO_RF4CE
 
@@ -171,15 +139,7 @@ IARM_Result_t IRMgr_Start(int argc, char *argv[])
     IARM_Bus_RegisterEventHandler(CTRLM_MAIN_IARM_BUS_NAME, CTRLM_RCU_IARM_EVENT_KEY_GHOST, _ctrlmEventHandler);
     IARM_Bus_RegisterEventHandler(CTRLM_MAIN_IARM_BUS_NAME, CTRLM_RCU_IARM_EVENT_FUNCTION, _ctrlmEventHandler);
   #else
-    #ifdef RF4CE_GENMSO_API	
-    IARM_Bus_RegisterEventHandler(IARM_BUS_RFMGR_NAME, IARM_BUS_RFMGR_EVENT_KEY, _rfEventHandler);
-    #elif defined(RF4CE_API)
-    IARM_Bus_RegisterEventHandler(IARM_BUS_RF4CEMGR_NAME, IARM_BUS_RF4CEMGR_EVENT_KEY, _rf4ceEventHandler);
-    #elif defined(RF4CE_GPMSO_API)
-    IARM_Bus_RegisterEventHandler(IARM_BUS_GPMGR_NAME, IARM_BUS_GPMGR_EVENT_KEY, _gpEventHandler);   
-    #else
-    #warning "No RF4CE API defined"
-    #endif 
+  #warning "No RF4CE API defined"
   #endif  // USE_UNIFIED_CONTROL_MGR_API_1
 #endif  // NO_RF4CE
 
@@ -507,107 +467,6 @@ static void _IrInputKeyEventHandler(PLAT_irKey_metadata_t *irKey, int keySrc, un
 	 LOG("COMCAST IR Key (%x, %x, %x) From Remote Device received\r\n", keyType, keyCode, keySrcId);
 	
    
-#ifndef NO_RF4CE
-#ifndef USE_UNIFIED_CONTROL_MGR_API_1
-#ifdef RF4CE_GENMSO_API
-
-	   if(keyCode==KED_RF_PAIR_GHOST && keyType == KET_KEYDOWN){
-	        MSOBusAPI_Packet_t setPacket;
-
-	        setPacket.msgId  = MSOBusAPI_MsgId_AutoBind_LineOfSight; // 0x0A
-	        setPacket.index  = 0;
-	        setPacket.length = 1;
-	        setPacket.msg.CheckStatus = 1; //Set or clear
-
-	        int rc = IARM_Bus_Call(IARM_BUS_RFMGR_NAME, IARM_BUS_RFMGR_MsgRequest, (void *)&setPacket, sizeof(setPacket));
-	        if(rc >= 0)
-	        {
-	        	if(Rf4ceAutoBindClock!=0) // already in autobind
-	        	{
-	        		// just set binding and not start a new thread
-		        	Rf4ceAutoBindClock = getTimeMs();
-	        	}else{
-	        		// set binding time and start thread to shut it off
-					Rf4ceAutoBindClock = getTimeMs();
-					pthread_create (&eRf4ceAutoBindOffThreadID, NULL, _Rf4ceAutoBindOffThreadFunc, NULL);
-	        	}
-
-	            LOG("setting autoBind-LineOfSight successful\n");
-	        }
-	        else if(rc < 0)
-	            {
-	            LOG("failed setting autoBind-LineOfSight with %d\n",rc);
-	        }
-
-	    }
-#elif defined(RF4CE_API)
-           if(keyCode==KED_RF_PAIR_GHOST && keyType == KET_KEYDOWN){
-                rf4ce_Packet_t setPacket;
-
-                setPacket.msgId  = rf4ce_MsgId_AutoBind_LineOfSight; // 0x0A
-                setPacket.index  = 0;
-                setPacket.length = 1;
-                setPacket.msg.CheckStatus = 1; //Set or clear
-
-                int rc = IARM_Bus_Call(IARM_BUS_RF4CEMGR_NAME, IARM_BUS_RF4CEMGR_MsgRequest, (void *)&setPacket, sizeof(setPacket));
-                if(rc >= 0)
-                {
-                        if(Rf4ceAutoBindClock!=0) // already in autobind
-                        {
-                                // just set binding and not start a new thread
-                                Rf4ceAutoBindClock = getTimeMs();
-                        }else{
-                                // set binding time and start thread to shut it off
-                                        Rf4ceAutoBindClock = getTimeMs();
-                                        pthread_create (&eRf4ceAutoBindOffThreadID, NULL, _Rf4ceAutoBindOffThreadFunc, NULL);
-                        }
-
-                    LOG("setting autoBind-LineOfSight successful\n");
-                }
-                else if(rc < 0)
-                    {
-                    LOG("failed setting autoBind-LineOfSight with %d\n",rc);
-                }
-
-            }
-
-#elif defined(RF4CE_GPMSO_API)
-
-	   if(keyCode==KED_RF_PAIR_GHOST && keyType == KET_KEYDOWN){
-	        gpMSOBusAPI_Packet_t setPacket;
-
-	        setPacket.msgId  = gpMSOBusAPI_MsgId_AutoBind_LineOfSight; // 0x0A
-	        setPacket.index  = 0;
-	        setPacket.length = 1;
-	        setPacket.msg.CheckStatus = 1; //Set or clear
-
-	        int rc = IARM_Bus_Call(IARM_BUS_GPMGR_NAME, IARM_BUS_GPMGR_API_MsgRequest, (void *)&setPacket, sizeof(setPacket));
-	        if(rc >= 0)
-	        {
-	        	if(Rf4ceAutoBindClock!=0) // already in autobind
-	        	{
-	        		// just set binding and not start a new thread
-		        	Rf4ceAutoBindClock = getTimeMs();
-	        	}else{
-	        		// set binding time and start thread to shut it off
-					Rf4ceAutoBindClock = getTimeMs();
-					pthread_create (&eRf4ceAutoBindOffThreadID, NULL, _Rf4ceAutoBindOffThreadFunc, NULL);
-	        	}
-
-	            LOG("setting autoBind-LineOfSight successful\n");
-	        }
-	        else if(rc < 0)
-	            {
-	            LOG("failed setting autoBind-LineOfSight with %d\n",rc);
-	        }
-
-	    }
-#else
-#warning "No RF4CE API defined"
-#endif 
-#endif  // USE_UNIFIED_CONTROL_MGR_API_1
-#endif  // NO_RF4CE
-
     switch(keyCode)
     {
 
@@ -1001,151 +860,6 @@ static bool isKeyReleased (unsigned int uTimeoutValue)
     }
 }
 
-#ifndef NO_RF4CE
-#ifndef USE_UNIFIED_CONTROL_MGR_API_1
-#ifdef RF4CE_GENMSO_API
-/**
- * @brief Thread entry fuction to turn off autobind after XX ms
- *
- * This function executes when auto bind for RF4CE remotes is initiated, waits 600ms and shuts down the auto binding
- *
- * @param void pointer (NULL)
- *
- * @return void pointer (NULL)
- */
-static void* _Rf4ceAutoBindOffThreadFunc(void *arg)
-{
-    if(Rf4ceAutoBindClock!=0){
-
-        useconds_t usecondsToWait = 600000;
-
-        LOG("sleeping for %d\n", usecondsToWait);
-        usleep(usecondsToWait);
-        LOG("OUT OF SLEEP\n");
-
-        Rf4ceAutoBindClock=0;
-        MSOBusAPI_Packet_t setPacket;
-
-        setPacket.msgId  = MSOBusAPI_MsgId_AutoBind_LineOfSight; // 0x0A
-        setPacket.index  = 0;
-        setPacket.length = 1;
-        setPacket.msg.CheckStatus = 0; //Set or clear
-
-        int rc = IARM_Bus_Call(IARM_BUS_RFMGR_NAME, IARM_BUS_RFMGR_MsgRequest, (void *)&setPacket, sizeof(setPacket));
-        if(rc >= 0)
-        {
-            LOG("clearing autoBind-LineOfSight successful\n");
-        }
-        else if(rc < 0)
-            {
-            LOG("failed clearing autoBind-LineOfSight with %d\n",rc);
-        }
-    }
-    return arg;
-}
-
-int getTimeMs(){
-	struct timeval tm;
-	 gettimeofday(&tm, NULL);
-	 return (tm.tv_sec) * 1000 + (tm.tv_usec) / 1000 ; // convert tv_sec & tv_usec to millisecond
-}
-#elif defined(RF4CE_API)
-/**
- * @brief Thread entry fuction to turn off autobind after XX ms
- *
- * This function executes when auto bind for RF4CE remotes is initiated, waits 250ms and shuts down the auto binding
- *
- * @param void pointer (NULL)
- *
- * @return void pointer (NULL)
- */
-static void* _Rf4ceAutoBindOffThreadFunc(void *arg)
-{
-    if(Rf4ceAutoBindClock!=0){
-
-        useconds_t usecondsToWait = 600000;
-
-        LOG("sleeping for %d\n", usecondsToWait);
-        usleep(usecondsToWait);
-        LOG("OUT OF SLEEP\n");
-
-        Rf4ceAutoBindClock=0;
-        rf4ce_Packet_t setPacket;
-
-        setPacket.msgId  = rf4ce_MsgId_AutoBind_LineOfSight; // 0x0A
-        setPacket.index  = 0;
-        setPacket.length = 1;
-        setPacket.msg.CheckStatus = 0; //Set or clear
-
-        int rc = IARM_Bus_Call(IARM_BUS_RF4CEMGR_NAME, IARM_BUS_RF4CEMGR_MsgRequest, (void *)&setPacket, sizeof(setPacket));
-        if(rc >= 0)
-        {
-            LOG("clearing autoBind-LineOfSight successful\n");
-        }
-        else if(rc < 0)
-            {
-            LOG("failed clearing autoBind-LineOfSight with %d\n",rc);
-        }
-    }
-    return arg;
-}
-
-int getTimeMs(){
-	struct timeval tm;
-	 gettimeofday(&tm, NULL);
-	 return (tm.tv_sec) * 1000 + (tm.tv_usec) / 1000 ; // convert tv_sec & tv_usec to millisecond
-}
-#elif defined(RF4CE_GPMSO_API)
-/**
- * @brief Thread entry fuction to turn off autobind after XX ms
- *
- * This function executes when auto bind for RF4CE remotes is initiated, waits 600ms and shuts down the auto binding
- *
- * @param void pointer (NULL)
- *
- * @return void pointer (NULL)
- */
-static void* _Rf4ceAutoBindOffThreadFunc(void *arg)
-{
-    if(Rf4ceAutoBindClock!=0){
-
-        useconds_t usecondsToWait = 600000;
-
-        LOG("sleeping for %d\n", usecondsToWait);
-        usleep(usecondsToWait);
-        LOG("OUT OF SLEEP\n");
-
-        Rf4ceAutoBindClock=0;
-        gpMSOBusAPI_Packet_t setPacket;
-
-        setPacket.msgId  = gpMSOBusAPI_MsgId_AutoBind_LineOfSight; // 0x0A
-        setPacket.index  = 0;
-        setPacket.length = 1;
-        setPacket.msg.CheckStatus = 0; //Set or clear
-
-        int rc = IARM_Bus_Call(IARM_BUS_GPMGR_NAME, IARM_BUS_GPMGR_API_MsgRequest, (void *)&setPacket, sizeof(setPacket));
-        if(rc >= 0)
-        {
-            LOG("clearing autoBind-LineOfSight successful\n");
-        }
-        else if(rc < 0)
-            {
-            LOG("failed clearing autoBind-LineOfSight with %d\n",rc);
-        }
-    }
-    return arg;
-}
-
-int getTimeMs(){
-	struct timeval tm;
-	 gettimeofday(&tm, NULL);
-	 return (tm.tv_sec) * 1000 + (tm.tv_usec) / 1000 ; // convert tv_sec & tv_usec to millisecond
-}
-#else
-#warning "No RF4CE API defined"
-#endif 
-#endif  // USE_UNIFIED_CONTROL_MGR_API_1
-#endif  // NO_RF4CE
 
 
 static void* _LASTKeyTimerThreadFunc(void *arg)
@@ -1641,124 +1355,8 @@ static void _ctrlmEventHandler(const char *owner, IARM_EventId_t eventId, void *
     PLAT_irKey_metadata_t irKey = {keyType, keyCode, XMP_TAG_COMCAST, XMP_OWNER_NORMAL};
     _IrKeyCallbackFrom(&irKey, IARM_BUS_IRMGR_KEYSRC_RF, remoteId);
 #endif
-
 }
-#else
-#ifdef RF4CE_GENMSO_API
-static void _rfEventHandler(const char *owner, IARM_EventId_t eventId, void *data, size_t len)
-{
-	LOG("BusTestApplication: %d> UserControlIndication 0x%lx\n",((MSOBusAPI_Packet_t*)data)->msg.UserCommand.remoteId, 
-	((MSOBusAPI_Packet_t*)data)->msg.UserCommand.keyStatus);
 
-	int keyCode = ((MSOBusAPI_Packet_t*)data)->msg.UserCommand.commandCode;
-	int keyType = ((MSOBusAPI_Packet_t*)data)->msg.UserCommand.keyStatus;
-    unsigned char remoteId = ((MSOBusAPI_UserCommand_t*)data)->remoteId;
-	
-	/*
-		* The key code from RF should not driver the Power standby 
-		* It shall behave like normal Remote All Power Key
-		* Fix to  XONE-10023
-	*/
-	if (keyCode == KED_POWER)
-	{
-		keyCode = KED_RF_POWER;
-	}
-
-        //Reset number of key repeats
-        numKeyRepeats = 0;
-
-        //If key up then we don't need artificially send a key up if rf4ceMgr crashes
-        if( keyType == KET_KEYUP )
-            bNeedRFKeyUp = false;
-        else
-            bNeedRFKeyUp = true;
-
-#ifndef XMP_TAG_OWNER_SUPPORT
-	_IrKeyCallbackFrom(keyType, keyCode, IARM_BUS_IRMGR_KEYSRC_RF, remoteId);
-#else
-    PLAT_irKey_metadata_t irKey = {keyType, keyCode, XMP_TAG_COMCAST, XMP_OWNER_NORMAL};
-    _IrKeyCallbackFrom(&irKey, IARM_BUS_IRMGR_KEYSRC_RF, remoteId);
-#endif
-}
-#elif defined(RF4CE_API)
-static void _rf4ceEventHandler(const char *owner, IARM_EventId_t eventId, void *data, size_t len)
-{
-
-    LOG("BusTestApplication: %d> UserControlIndication 0x%lx\n",((rf4ce_UserCommand_t*)data)->remoteId, 
-        ((rf4ce_UserCommand_t*)data)->keyStatus);
-
-    int keyCode = ((rf4ce_UserCommand_t*)data)->commandCode;
-    int keyType = ((rf4ce_UserCommand_t*)data)->keyStatus;
-    unsigned int remoteId = ((rf4ce_UserCommand_t*)data)->remoteId;    
-
-    /*
-            * The key code  should not driver the Power standby 
-            * It shall behave like normal Remote All Power Key
-            * Fix to  XONE-10023
-    */
-    if (keyCode == KED_POWER)
-    {
-        keyCode = KED_RF_POWER;
-    }
-
-    //Reset number of key repeats
-    numKeyRepeats = 0;
-
-    //If key up then we don't need artificially send a key up if rf4ceMgr crashes
-    if( keyType == KET_KEYUP )
-        bNeedRFKeyUp = false;
-    else
-        bNeedRFKeyUp = true;
-
-#ifndef XMP_TAG_OWNER_SUPPORT
-	_IrKeyCallbackFrom(keyType, keyCode, IARM_BUS_IRMGR_KEYSRC_RF, remoteId);
-#else
-    PLAT_irKey_metadata_t irKey = {keyType, keyCode, XMP_TAG_COMCAST, XMP_OWNER_NORMAL};
-    _IrKeyCallbackFrom(&irKey, IARM_BUS_IRMGR_KEYSRC_RF, remoteId);
-#endif
-
-}
-#elif defined(RF4CE_GPMSO_API)
-static void _gpEventHandler(const char *owner, IARM_EventId_t eventId, void *data, size_t len)
-{
-
-    LOG("BusTestApplication: %d> UserControlIndication 0x%lx\n",((gpMSOBusAPI_UserCommand_t*)data)->remoteId, 
-    ((gpMSOBusAPI_UserCommand_t*)data)->keyStatus);
-
-    int keyCode = ((gpMSOBusAPI_UserCommand_t*)data)->commandCode;//from IARM_Bus_GpMgr_EventData_t
-    int keyType = ((gpMSOBusAPI_UserCommand_t*)data)->keyStatus;//from IARM_Bus_GpMgr_EventData_t
-    unsigned char remoteId = ((gpMSOBusAPI_UserCommand_t*)data)->remoteId;
-
-    /*
-            * The key code from Green Peak should not driver the Power standby 
-            * It shall behave like normal Remote All Power Key
-            * Fix to  XONE-10023
-    */
-    if (keyCode == KED_POWER)
-    {
-            keyCode = KED_RF_POWER;
-    }
-
-    //Reset number of key repeats
-    numKeyRepeats = 0;
-
-    //If key up then we don't need artificially send a key up if rf4ceMgr crashes
-    if( keyType == KET_KEYUP )
-        bNeedRFKeyUp = false;
-    else
-        bNeedRFKeyUp = true;
-
-#ifndef XMP_TAG_OWNER_SUPPORT
-	_IrKeyCallbackFrom(keyType, keyCode, IARM_BUS_IRMGR_KEYSRC_RF, remoteId);
-#else
-    PLAT_irKey_metadata_t irKey = {keyType, keyCode, XMP_TAG_COMCAST, XMP_OWNER_NORMAL};
-    _IrKeyCallbackFrom(&irKey, IARM_BUS_IRMGR_KEYSRC_RF, remoteId);
-#endif
-
-}
-#else
-#warning "No RF4CE API defined"
-#endif
 #endif  // USE_UNIFIED_CONTROL_MGR_API_1
 #endif  // NO_RF4CE
 
