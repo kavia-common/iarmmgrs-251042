@@ -18,7 +18,7 @@
 ##########################################################################
 [Unit]
 Description=IARM Mgr Daemon Power MGR (pwrmgr2)
-After=lighttpd.service iarmbusd.service pwrmgrSwitch.service
+After=lighttpd.service iarmbusd.service mfrmgr.service pwrmgrSwitch.service
 ConditionPathExists=/tmp/pwrMgr2
 
 [Service]
