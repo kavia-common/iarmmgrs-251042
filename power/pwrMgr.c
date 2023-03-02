@@ -1074,6 +1074,15 @@ static IARM_Result_t _SetPowerState(void *arg)
 	IARM_Bus_PWRMgr_PowerState_t curState = pSettings->powerState;    /* Notify application of Power Changes */
 	static const char *powerstateString[5] = {"OFF","STANDBY","ON", "LIGHTSLEEP", "DEEPSLEEP"};
 
+#ifdef ENABLE_LLAMA_PLATCO
+            /*To avoid state transition from DEEPSLEEP to ON, that could affect state change of RDKTV platforms*/
+	    if(curState == IARM_BUS_PWRMGR_POWERSTATE_STANDBY_DEEP_SLEEP && newState == IARM_BUS_PWRMGR_POWERSTATE_ON)
+	    {
+		    LOG(" Ignoring the power state transition to ON from DEEPSLEEP state for TV platform \r\n");
+		    return IARM_RESULT_INVALID_STATE;
+	    }
+#endif
+
 	if(curState != newState) {
 
 #ifdef ENABLE_DEEP_SLEEP     
