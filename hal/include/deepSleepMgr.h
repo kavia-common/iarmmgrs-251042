@@ -89,7 +89,7 @@ int PLAT_DS_INIT(void);
  *
  * @return  Return the status of the operation
  */
-int PLAT_DS_SetDeepSleep(uint32_t deep_sleep_timeout, bool *isGPIOWakeup);
+int PLAT_DS_SetDeepSleep(uint32_t deep_sleep_timeout, bool *isGPIOWakeup, bool networkStandby);
 
 /**
  * @brief This function wakes up the CPE from deep sleep mode.

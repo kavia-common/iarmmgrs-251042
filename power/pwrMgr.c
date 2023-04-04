@@ -226,8 +226,9 @@ static IARM_Result_t _FactoryReset(void *);
 static IARM_Result_t _UserFactoryReset(void *);
 static IARM_Result_t _GetPowerStateBeforeReboot(void *arg);
 static IARM_Result_t _HandleReboot(void *arg);
+#ifdef ENABLE_SET_WAKEUP_SRC_CONFIG
 static IARM_Result_t _SetWakeupSrcConfig(void *arg);
-static IARM_Result_t _GetWakeupSrcConfig(void *arg);
+#endif //ENABLE_SET_WAKEUP_SRC_CONFIG
 static IARM_Result_t _handleDeepsleepTimeoutWakeup(void *arg);
 static void  handleDeepsleepTimeoutWakeup (void * arg);
 static void*  deepsleepTimeoutWakeupThread (void * arg);
@@ -246,7 +247,6 @@ static int ecm_connectivity_lost = 0;
 dsSleepMode_t  m_sleepMode = dsHOST_SLEEP_MODE_LIGHT;
 time_t xre_timer; // Hack to fix DELIA-11393
 static bool deepSleepWakeup = false;
-static uint32_t pwrMode = 0;
 extern void IARM_Bus_PWRMGR_RegisterSleepTimerAPIs(void *);
 
 /*EAS handling */
@@ -403,8 +403,6 @@ IARM_Result_t PWRMgr_Start(int argc, char *argv[])
     #endif  
     IARM_Bus_RegisterCall(IARM_BUS_PWRMGR_API_SetNetworkStandbyMode, _SetNetworkStandbyMode);
     IARM_Bus_RegisterCall(IARM_BUS_PWRMGR_API_GetNetworkStandbyMode, _GetNetworkStandbyMode);
-    IARM_Bus_RegisterCall(IARM_BUS_PWRMGR_API_SetWakeupSrcConfig, _SetWakeupSrcConfig);
-    IARM_Bus_RegisterCall(IARM_BUS_PWRMGR_API_GetWakeupSrcConfig, _GetWakeupSrcConfig);
  
     IARM_Bus_RegisterEventHandler(IARM_BUS_IRMGR_NAME, IARM_BUS_IRMGR_EVENT_IRKEY, _irEventHandler);
     IARM_Bus_RegisterEventHandler(IARM_BUS_IRMGR_NAME, IARM_BUS_IRMGR_EVENT_CONTROL, _controlEventHandler);
@@ -444,6 +442,9 @@ IARM_Result_t PWRMgr_Start(int argc, char *argv[])
     IARM_Bus_RegisterCall(IARM_BUS_COMMON_API_SysModeChange,_SysModeChange);
     IARM_Bus_RegisterCall(IARM_BUS_PWRMGR_API_GetPowerStateBeforeReboot, _GetPowerStateBeforeReboot);
 
+#ifdef ENABLE_SET_WAKEUP_SRC_CONFIG
+    IARM_Bus_RegisterCall(IARM_BUS_PWRMGR_API_SetWakeupSrcConfig, _SetWakeupSrcConfig);
+#endif //ENABLE_SET_WAKEUP_SRC_CONFIG
 
 #ifdef ENABLE_THERMAL_PROTECTION
     initializeThermalProtection();
@@ -1291,36 +1292,18 @@ static IARM_Result_t _HandleReboot(void *arg)
     return IARM_RESULT_SUCCESS;
 }
 
+#ifdef ENABLE_SET_WAKEUP_SRC_CONFIG
 static IARM_Result_t _SetWakeupSrcConfig(void *arg)
 {
     IARM_Result_t retCode = IARM_RESULT_IPCCORE_FAIL;
-    int32_t result = -1;
+    int result = 1;
 
     if(NULL != arg)
     {
-        IARM_Bus_PWRMgr_WakeupSrcConfig_Param_t *param = (IARM_Bus_PWRMgr_WakeupSrcConfig_Param_t *)arg;
-        pwrMode = param->pwrMode;
-        LOG("[PwrMgr] PowerMode  %d : config: %d src %d \r\n",param->pwrMode, param->config, param->srcType );
-        for(uint32_t src=WAKEUPSRC_VOICE; src < WAKEUPSRC_MAX; src++ )
-        {
-            if(param->srcType & (1<<src) )
-            {
-                LOG("[PwrMgr] Setting WakeupSrcConfiguration for src type %d to %d\r\n", src,(param->config & (1<<src)));
-                result = PLAT_API_SetWakeupSrc((WakeupSrcType_t)src, (bool)(param->config & (1<<src)));
-                if(result<0)
-                {
-                    LOG("[PwrMgr] Setting WakeupSrcConfiguration for src type %d failed\n", src);
-                }
-                else if(result>0)
-                {
-                    LOG("[PwrMgr] Setting WakeupSrcConfiguration for src type %d Not Supported\n", src);
-                }
-                else{
-                    LOG("[PwrMgr] Setting WakeupSrcConfiguration for src type %d succefuly Done\n", src);
-                }
-            }
-            retCode = IARM_RESULT_SUCCESS;
-        }
+        IARM_Bus_PWRMgr_SetWakeupSrcConfig_Param_t *param = (IARM_Bus_PWRMgr_SetWakeupSrcConfig_Param_t *)arg;
+        LOG("[PwrMgr] Setting WakeupSrcConfiguration for src type %d to %d\n", param->srcType,param->config);
+        result = PLAT_API_SetWakeupSrc(param->srcType, param->config);
+	retCode = result?IARM_RESULT_IPCCORE_FAIL:IARM_RESULT_SUCCESS;
     }
     else
     {
@@ -1328,51 +1311,7 @@ static IARM_Result_t _SetWakeupSrcConfig(void *arg)
     }
     return retCode;
 }
-static IARM_Result_t _GetWakeupSrcConfig(void *arg)
-{
-    IARM_Result_t retCode = IARM_RESULT_IPCCORE_FAIL;
-    int32_t result = -1;
-    bool enabled = false;
-
-    if (NULL != arg)
-    {
-        IARM_Bus_PWRMgr_WakeupSrcConfig_Param_t *param = (IARM_Bus_PWRMgr_WakeupSrcConfig_Param_t *)arg;
-        for (uint32_t src=WAKEUPSRC_VOICE; src < WAKEUPSRC_MAX; src++)
-        {
-            LOG("[PwrMgr] Getting WakeupSrcConfiguration for src type %d\r\n",src);
-            result = PLAT_API_GetWakeupSrc((WakeupSrcType_t)src,&enabled);
-            if(result == 0)
-            {
-                param->srcType |= (1<<src);
-                if(enabled)
-                {
-                    param->config |= (1 << src);
-                }
-                else
-                {
-                    param->config &= ~(1 << src);
-                }
-            }
-            else if(result > 0)
-            {
-                param->srcType &= (~(1 << src));
-                LOG("[PwrMgr] Getting WakeupSrcConfiguration for src type %d not supported\n",src);
-            }
-            else
-            {
-                LOG("[PwrMgr] Getting WakeupSrcConfiguration for src type %d failed\n",src);
-            }
-            retCode = IARM_RESULT_SUCCESS;
-        }
-        param->pwrMode = pwrMode;
-        LOG("[PwrMgr] PowerMode  %d : config: %d src %d \r\n",param->pwrMode, param->config, param->srcType );
-    }
-    else
-    {
-        retCode = IARM_RESULT_INVALID_PARAM;
-    }
-    return retCode;
-}
+#endif //ENABLE_SET_WAKEUP_SRC_CONFIG
 
 static void* _AsyncPowerWareHouseOperation(void *pWareHouseOpnArg)
 {
@@ -1666,9 +1605,6 @@ static int _InitSettings(const char *settingsFile)
                                #endif
                                #ifdef ENABLE_LLAMA_PLATCO_SKY_XIONE
                                    nwStandbyMode_gs = pSettings->nwStandbyMode;
-                                   PLAT_API_SetWakeupSrc(WAKEUPSRC_LAN,nwStandbyMode_gs);
-                                   PLAT_API_SetWakeupSrc(WAKEUPSRC_WIFI,nwStandbyMode_gs);
-
                                     __TIMESTAMP();LOG("Persisted network standby mode is: %s \r\n", nwStandbyMode_gs?("Enabled"):("Disabled"));
                                #endif
                                #ifdef PLATCO_BOOTTO_STANDBY
@@ -2666,8 +2602,6 @@ static IARM_Result_t _SetNetworkStandbyMode(void *arg)
 #ifdef ENABLE_LLAMA_PLATCO_SKY_XIONE
         LOG("Setting network standbyMode: %s \r\n", param->bStandbyMode?("Enabled"):("Disabled"));
         nwStandbyMode_gs = param->bStandbyMode;
-        PLAT_API_SetWakeupSrc(WAKEUPSRC_LAN,nwStandbyMode_gs);
-        PLAT_API_SetWakeupSrc(WAKEUPSRC_WIFI,nwStandbyMode_gs);
         m_settings.nwStandbyMode = param->bStandbyMode;
         _WriteSettings(m_settingsFile);
 

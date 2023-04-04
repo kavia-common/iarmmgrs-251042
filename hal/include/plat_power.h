@@ -173,28 +173,6 @@ int PLAT_API_GetClockSpeed(uint32_t *speed);
 
 #endif //ENABLE_THERMAL_PROTECTION
 
-
-/**
- * @brief This API used to enable or disable the Wakeup source type.
- *
- * @param [in] srcType Source type to be enabled or disabled
- * @param [in] enable Bool value indicating to enable or disable the source type.
- * @return Returns the status of the API execution
- * @retval 0 for success, 1 for unsupported source type, negative value for error cases.
- */
-int32_t PLAT_API_SetWakeupSrc(WakeupSrcType_t srcType, bool  enable);
-
-/**
- * @brief This API used get if the wake up source is enabled or disabled for the device.
- *
- * @param [in] srcType Source type to be enabled or disabled
- * @param [out] enable Bool value indicating to enable or disable the source type.
- * @return Returns the status of the API execution
- * @retval 0 for success, 1 for unsupported source type, negative value for error cases.
- */
-int32_t PLAT_API_GetWakeupSrc(WakeupSrcType_t srcType, bool  *enable);
-
-
 /**
  * @brief This API resets the power state of the device.
  *

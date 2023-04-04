@@ -278,7 +278,7 @@ static void _eventHandler(const char *owner, IARM_EventId_t eventId, void *data,
                                nwStandbyMode_gs?("Enabled"):("Disabled"));
 #endif
                             LOG("Device entered to Deep sleep Mode.. \r\n");
-                            status = PLAT_DS_SetDeepSleep(deep_sleep_wakeup_timer,&userWakeup);
+                            status = PLAT_DS_SetDeepSleep(deep_sleep_wakeup_timer,&userWakeup, nwStandbyMode_gs);
 
                             LOG("Device resumed from Deep sleep Mode. \r\n");
 
@@ -454,7 +454,7 @@ static gboolean deep_sleep_delay_timer_fn(gpointer data)
 #endif
     }
     bool userWakeup = 0;
-    status = PLAT_DS_SetDeepSleep(deep_sleep_wakeup_timer,&userWakeup);
+    status = PLAT_DS_SetDeepSleep(deep_sleep_wakeup_timer,&userWakeup, nwStandbyMode_gs);
     if(status != 0)
     {
        LOG("deep_sleep_delay_timer_fn: Failed to enter deepsleep state \n");
