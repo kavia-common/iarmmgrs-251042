@@ -2059,7 +2059,7 @@ int _SetAVPortsPowerState(IARM_Bus_PWRMgr_PowerState_t powerState)
                         }
                         else
                         {
-                            aPort.setStereoMode(aPort.getStereoMode(true).getName(),false);
+                            aPort.setStereoMode(( aPort.getStereoAuto()?device::AudioStereoMode::getInstance(device::AudioStereoMode::kSurround).getName():aPort.getStereoMode(true).getName() ),false);
                         } 
                     }
                     catch(...)
