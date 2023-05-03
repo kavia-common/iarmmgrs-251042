@@ -52,14 +52,14 @@ static IARM_Result_t getSerializedData_(void *arg)
     mfrSerializedData_t data;
     errno_t safec_rc = -1;
     int i;
-   
+
     err = mfrGetSerializedData((mfrSerializedType_t)(param->type), &(data));
 
     if(mfrERR_NONE == err)
     {
 #ifdef PANEL_SERIALIZATION_TYPES
     	    if((param->type == mfrSERIALIZED_TYPE_PANEL_HDMI_WB_DATA_NORMAL) || (param->type == mfrSERIALIZED_TYPE_PANEL_HDMI_WB_DATA_COLD)|| \
-	(param->type == mfrSERIALIZED_TYPE_PANEL_HDMI_WB_DATA_WARM)|| (param->type == mfrSERIALIZED_TYPE_PANEL_HDMI_WB_DATA_USER) || \
+	(param->type == mfrSERIALIZED_TYPE_PANEL_HDMI_WB_DATA_WARM)|| (param->type == mfrSERIALIZED_TYPE_PANEL_HDMI_WB_DATA_USER) ||
 	(param->type == mfrSERIALIZED_TYPE_PANEL_TV_WB_DATA_NORMAL) || (param->type == mfrSERIALIZED_TYPE_PANEL_TV_WB_DATA_COLD)|| \
 	(param->type == mfrSERIALIZED_TYPE_PANEL_TV_WB_DATA_WARM)|| (param->type == mfrSERIALIZED_TYPE_PANEL_TV_WB_DATA_USER) || \
 	(param->type == mfrSERIALIZED_TYPE_PANEL_AV_WB_DATA_NORMAL) || (param->type == mfrSERIALIZED_TYPE_PANEL_AV_WB_DATA_COLD)|| \
@@ -68,6 +68,14 @@ static IARM_Result_t getSerializedData_(void *arg)
              for( i=0 ; i < sizeof(WBData_Color_t); i++ )
              param->buffer[i] = data.buf[i];
 	}
+        else if ((param->type == mfrSERIALIZED_TYPE_PANEL_GAMMA_CALIBRATED_NORMAL) || \
+                 (param->type == mfrSERIALIZED_TYPE_PANEL_GAMMA_CALIBRATED_COLD) || \
+                 (param->type == mfrSERIALIZED_TYPE_PANEL_GAMMA_CALIBRATED_WARM))
+        {
+                for( i=0 ; i < sizeof(multipointGammaData_t); i++ ) {
+                        param->buffer[i] = data.buf[i];
+                }
+        }
     	else{
 #endif
 	safec_rc = memcpy_s(param->buffer, sizeof(param->buffer), data.buf, data.bufLen);
@@ -81,7 +89,7 @@ static IARM_Result_t getSerializedData_(void *arg)
                 return IARM_RESULT_INVALID_PARAM;
             }
             param->bufLen = data.bufLen;
-#ifdef PANEL_SERIALIZATION_TYPES   
+#ifdef PANEL_SERIALIZATION_TYPES
       	}
 #endif
 	if(data.freeBuf)
@@ -142,7 +150,6 @@ static IARM_Result_t setSerializedData_(void *arg)
 #endif
 
 }
-
 static IARM_Result_t deletePDRI_(void *arg)
 {
     typedef mfrError_t (*mfrDeletePDRI_t)(void);

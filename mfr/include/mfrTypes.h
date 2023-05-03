@@ -73,6 +73,13 @@ typedef struct _WBData_Color {
      int g_offset;
      int b_offset;
 }WBData_Color_t;
+
+typedef struct _multipointGammaData {
+    unsigned short r_gamma_offset[256];
+    unsigned short g_gamma_offset[256];
+    unsigned short b_gamma_offset[256];
+} multipointGammaData_t;
+
 typedef struct _mfrSerializedData_t {
     char * buf;                        // buffer containing the data read.
     size_t bufLen;                     // length of the data buffer;
@@ -151,6 +158,9 @@ typedef enum _mfrSerializedType_t {
     mfrSERIALIZED_TYPE_PANEL_DATA_TPV_APP_VERSION,
     mfrSERIALIZED_TYPE_PANEL_ALS_CALIBRATION_INDEX0,
     mfrSERIALIZED_TYPE_PANEL_ALS_CALIBRATION_INDEX1,
+    mfrSERIALIZED_TYPE_PANEL_GAMMA_CALIBRATED_NORMAL,
+    mfrSERIALIZED_TYPE_PANEL_GAMMA_CALIBRATED_COLD,
+    mfrSERIALIZED_TYPE_PANEL_GAMMA_CALIBRATED_WARM,
     mfrSERIALIZED_TYPE_MAX_PANEL,
 #endif
 } mfrSerializedType_t;

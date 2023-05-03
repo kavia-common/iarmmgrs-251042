@@ -110,7 +110,8 @@
 #define IARM_BUS_MFRLIB_API_WIFI_Credentials   		"mfrWifiCredentials"
 #define IARM_BUS_MFRLIB_COMMON_API_WriteImageCb "WriteImageCb"         /*!< This method shall be implemented by the caller calling WriteImage*/
 /*! Data size management need to be improved */
-#define HDCP_KEY_MAX_SIZE (1280)
+
+#define HDCP_KEY_MAX_SIZE (1540)
 #define MAX_SERIALIZED_BUF HDCP_KEY_MAX_SIZE
 #define MAX_BUF 255
 
