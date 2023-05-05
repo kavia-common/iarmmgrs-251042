@@ -100,3 +100,12 @@ void PLAT_FactoryReset()
     return;
 }
 
+int32_t PLAT_API_SetWakeupSrc(WakeupSrcType_t srcType, bool enable)
+{
+        return 1;
+}
+int32_t PLAT_API_GetWakeupSrc(WakeupSrcType_t srcType, bool *enable)
+{
+        return 1;
+}
+
