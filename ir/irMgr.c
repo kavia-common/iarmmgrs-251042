@@ -281,10 +281,10 @@ static void _IrKeyCallback(PLAT_irKey_metadata_t *irKey)
                                                             irKey->owner,
                                                             irKey->type,
                                                             irKey->code);
-#ifdef PLATCO
-   if (irKey->tag != XMP_TAG_PLATCO)
+#if defined PLATCO || defined PLATCO_REMOTE_SUPPORT
+   if (irKey->tag != XMP_TAG_PLATCO && irKey->tag != XMP_TAG_PLATCOV2)
    {
-      __TIMESTAMP(); LOG("IR Key tag is invalid (%x != %x)\n", irKey->tag, XMP_TAG_PLATCO);
+      __TIMESTAMP(); LOG("IR Key tag is invalid (0x%x != 0x%x or 0x%x)\n", irKey->tag, XMP_TAG_PLATCO, XMP_TAG_PLATCOV2);
       return;
    }
    else
@@ -322,6 +322,7 @@ static void _IrKeyCallback(PLAT_irKey_metadata_t *irKey)
    switch (irKey->tag)
    {
       case XMP_TAG_PLATCO:
+      case XMP_TAG_PLATCOV2:
          tag_is_valid = false;
          break;
       case XMP_TAG_COMCAST:
@@ -349,7 +350,7 @@ static void _IrKeyPairing(PLAT_irKey_metadata_t *irKey)
    ctrlm_main_iarm_call_status_t              status;
    ctrlm_iarm_call_StartPairWithCode_params_t pair_data;
 
-   if (irKey->tag != XMP_TAG_PLATCO || irKey->owner != XMP_OWNER_PAIRING)
+   if ( (irKey->tag != XMP_TAG_PLATCO && irKey->tag != XMP_TAG_PLATCOV2) || irKey->owner != XMP_OWNER_PAIRING)
    {
       return;
    }
