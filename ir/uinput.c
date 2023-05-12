@@ -327,11 +327,7 @@ int UINPUT_init()
         if (ret == 0)
         {
             struct uinput_setup usetup;
-#if defined _SKQ_KEY_MAP_1_ || defined PLATCO_REMOTE_SUPPORT
-                UINPUT_SETUP_ID_SKY_KEYSIM(usetup);
-#else
-                UINPUT_SETUP_ID(usetup);
-#endif /*End of _SKQ_KEY_MAP_1_*/
+            UINPUT_SETUP_ID(usetup);
             ret = ioctl(fd, UI_DEV_SETUP, &usetup);
         }
 #else
@@ -339,11 +335,7 @@ int UINPUT_init()
         {
             /* Legacy uinput appraoch */
             struct uinput_user_dev uidev;
-#if defined _SKQ_KEY_MAP_1_ || defined PLATCO_REMOTE_SUPPORT
-                UINPUT_SETUP_ID_SKY_KEYSIM(uidev);
-#else
-                UINPUT_SETUP_ID(uidev);
-#endif /*End of _SKQ_KEY_MAP_1_*/
+            UINPUT_SETUP_ID(uidev);
             ret = write(fd, &uidev, sizeof(uidev));
             printf("write uinput_user_dev return %d vs %d\r\n", ret, sizeof(uidev));
             ret = ((ret == sizeof(uidev)) ? 0 :  -1);
