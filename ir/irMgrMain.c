@@ -156,7 +156,7 @@ int main(int argc, char *argv[])
     printf("%s: Linux key proceesing enabbled default for RNE build\n",__FUNCTION__);
 #endif
     if (inputEnabled) {
-        UINPUT_init();
+        UINPUT_init(false);
         IRMgr_Register_uinput(UINPUT_GetDispatcher());
     }
 

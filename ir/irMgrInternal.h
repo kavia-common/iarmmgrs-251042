@@ -65,6 +65,7 @@
 #define _IARM_IRMGR_INTERNAL_
 #include "libIARM.h"
 #include <string.h>
+#include <stdbool.h>
 
 
 #ifdef RDK_LOGGER_ENABLED
@@ -148,7 +149,7 @@ extern "C" {
  *
  * @return Error code if fails.
  */
-int UINPUT_init(void);
+int UINPUT_init(bool useSimulatorVendorId);
 
 /**
  * @brief get the dispather that will listen for IARM  IR 

@@ -290,7 +290,7 @@ static void udispatcher (int keyCode, int keyType, int source)
 }
 
 
-int UINPUT_init()
+int UINPUT_init(bool useSimulatorVendorId)
 {
 #ifndef UINPUT_VERSION
 #define UINPUT_VERSION (0)
@@ -327,7 +327,11 @@ int UINPUT_init()
         if (ret == 0)
         {
             struct uinput_setup usetup;
-            UINPUT_SETUP_ID(usetup);
+            if (useSimulatorVendorId) {
+                UINPUT_SETUP_ID_SKY_KEYSIM(usetup);
+            }else {
+                UINPUT_SETUP_ID(usetup);
+            }
             ret = ioctl(fd, UI_DEV_SETUP, &usetup);
         }
 #else
