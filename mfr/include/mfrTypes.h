@@ -85,7 +85,12 @@ typedef struct _mfrSerializedData_t {
     size_t bufLen;                     // length of the data buffer;
     void (* freeBuf) (char *buf);      // function used to free the buffer. If NULL, the user does not need to free the buffer.
 } mfrSerializedData_t;
-
+typedef enum _mfrGammaCalibrationType_t {
+    mfrSERIALIZED_TYPE_PANEL_GAMMA_CALIBRATED_NORMAL = 0,
+    mfrSERIALIZED_TYPE_PANEL_GAMMA_CALIBRATED_COLD,
+    mfrSERIALIZED_TYPE_PANEL_GAMMA_CALIBRATED_WARM,
+    mfrSERIALIZED_TYPE_PANEL_GAMMA_CALIBRATED_MAX,
+} mfrGammaCalibrationType_t;
 typedef enum _mfrSerializedType_t {
     mfrSERIALIZED_TYPE_MANUFACTURER = 0,
     mfrSERIALIZED_TYPE_MANUFACTUREROUI,
@@ -158,9 +163,6 @@ typedef enum _mfrSerializedType_t {
     mfrSERIALIZED_TYPE_PANEL_DATA_TPV_APP_VERSION,
     mfrSERIALIZED_TYPE_PANEL_ALS_CALIBRATION_INDEX0,
     mfrSERIALIZED_TYPE_PANEL_ALS_CALIBRATION_INDEX1,
-    mfrSERIALIZED_TYPE_PANEL_GAMMA_CALIBRATED_NORMAL,
-    mfrSERIALIZED_TYPE_PANEL_GAMMA_CALIBRATED_COLD,
-    mfrSERIALIZED_TYPE_PANEL_GAMMA_CALIBRATED_WARM,
     mfrSERIALIZED_TYPE_MAX_PANEL,
 #endif
 } mfrSerializedType_t;
@@ -279,6 +281,28 @@ mfrError_t mfrScrubAllBanks(void);
 * @return Error Code:  Return mfrERR_NONE if operation is successful, mfrERR_GENERAL if it fails
 */
 mfrError_t mfrSetBootloaderPattern(mfrBlPattern_t pattern);
+
+/**
+ * @brief Retrieve Serialized Read-Only gamma data from device.  The serialized data is returned as a byte stream. It is upto the
+ * application to deserialize and make sense of the data returned.   Please note that even if the serialized data returned is
+ * "string", the buffer is not required to contain the null-terminator.
+ *
+ * @param [in]type:  specifies the type (normal/cold/warm) to read the specified gamma data.
+ * @param [out]data:  contains information about the gamma data (buffer location), gamma structure size(length), and func to free the buffer).
+ *
+ * @return Error Code:  If error code is returned, the read has failed and values in data should not be used.
+ */
+mfrError_t mfrGetGammaCalibrationData( mfrGammaCalibrationType_t type,  mfrSerializedData_t *data );
+
+/**
+ * @brief Sets gamma calibrated/Serialized data on device.
+ *
+ * @param [in]type:  specifies the type (normal/cold/warm) to read the specified gamma data.
+ * @param [in]data:  contains information about the gamma data (buffer location), gamma structure size(length), and func to free the buffer).
+ *
+ * @return Error Code:  If error code is returned, the read has failed and values in data should not be used.
+ */
+mfrError_t mfrSetGammaCalibrationData( mfrGammaCalibrationType_t type,  mfrSerializedData_t *data );
 
 #endif
 

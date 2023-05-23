@@ -57,41 +57,18 @@ static IARM_Result_t getSerializedData_(void *arg)
 
     if(mfrERR_NONE == err)
     {
-#ifdef PANEL_SERIALIZATION_TYPES
-    	    if((param->type == mfrSERIALIZED_TYPE_PANEL_HDMI_WB_DATA_NORMAL) || (param->type == mfrSERIALIZED_TYPE_PANEL_HDMI_WB_DATA_COLD)|| \
-	(param->type == mfrSERIALIZED_TYPE_PANEL_HDMI_WB_DATA_WARM)|| (param->type == mfrSERIALIZED_TYPE_PANEL_HDMI_WB_DATA_USER) ||
-	(param->type == mfrSERIALIZED_TYPE_PANEL_TV_WB_DATA_NORMAL) || (param->type == mfrSERIALIZED_TYPE_PANEL_TV_WB_DATA_COLD)|| \
-	(param->type == mfrSERIALIZED_TYPE_PANEL_TV_WB_DATA_WARM)|| (param->type == mfrSERIALIZED_TYPE_PANEL_TV_WB_DATA_USER) || \
-	(param->type == mfrSERIALIZED_TYPE_PANEL_AV_WB_DATA_NORMAL) || (param->type == mfrSERIALIZED_TYPE_PANEL_AV_WB_DATA_COLD)|| \
-	(param->type == mfrSERIALIZED_TYPE_PANEL_AV_WB_DATA_WARM)|| (param->type == mfrSERIALIZED_TYPE_PANEL_AV_WB_DATA_USER))
-        {
-             for( i=0 ; i < sizeof(WBData_Color_t); i++ )
-             param->buffer[i] = data.buf[i];
-	}
-        else if ((param->type == mfrSERIALIZED_TYPE_PANEL_GAMMA_CALIBRATED_NORMAL) || \
-                 (param->type == mfrSERIALIZED_TYPE_PANEL_GAMMA_CALIBRATED_COLD) || \
-                 (param->type == mfrSERIALIZED_TYPE_PANEL_GAMMA_CALIBRATED_WARM))
-        {
-                for( i=0 ; i < sizeof(multipointGammaData_t); i++ ) {
-                        param->buffer[i] = data.buf[i];
-                }
-        }
-    	else{
-#endif
 	safec_rc = memcpy_s(param->buffer, sizeof(param->buffer), data.buf, data.bufLen);
     	if(safec_rc != EOK)
-            {
+        {
                 ERR_CHK(safec_rc);
                 if(data.freeBuf)
                 {
                     data.freeBuf(data.buf);
                 }
                 return IARM_RESULT_INVALID_PARAM;
-            }
-            param->bufLen = data.bufLen;
-#ifdef PANEL_SERIALIZATION_TYPES
-      	}
-#endif
+         }
+         param->bufLen = data.bufLen;
+      
 	if(data.freeBuf)
         {
              data.freeBuf(data.buf);
@@ -99,6 +76,71 @@ static IARM_Result_t getSerializedData_(void *arg)
 	retCode=IARM_RESULT_SUCCESS;
     }
     return retCode;
+}
+static IARM_Result_t getGammaSerializedData_(void *arg)
+{
+   typedef mfrError_t (*getGammaSerializedData_t)(mfrGammaCalibrationType_t , mfrSerializedData_t *);
+#ifndef RDK_MFRLIB_NAME
+    LOG("Please define RDK_MFRLIB_NAME and Exiting getGammaSerializedData_\r\n");
+   
+    return IARM_RESULT_INVALID_STATE;
+#else
+    mfrError_t err = mfrERR_NONE;
+    IARM_Bus_MFRLib_GammaCalibrationData_Param_t *param = (IARM_Bus_MFRLib_GammaCalibrationData_Param_t *)arg;
+    mfrSerializedData_t data;
+ 
+    static getGammaSerializedData_t func = 0;
+  
+    if (func == 0) {
+        void *dllib = dlopen(RDK_MFRLIB_NAME, RTLD_LAZY);
+        if (dllib) {
+            func = (getGammaSerializedData_t) dlsym(dllib, "mfrGetGammaCalibrationData");
+            if (func) {
+                LOG("getGammaSerializedData_is defined and loaded\r\n");
+            }
+            else {
+		    LOG("getGammaSerializedData_ is not defined\r\n");
+		    dlclose(dllib);
+		    return IARM_RESULT_INVALID_STATE;
+	        }
+	        dlclose(dllib);
+	   }
+	   else {
+		LOG("Opening RDK_MFRLIB_NAME [%s] failed\r\n", RDK_MFRLIB_NAME);
+		return IARM_RESULT_INVALID_STATE;
+	   }
+    }
+
+    IARM_Result_t retCode = IARM_RESULT_INVALID_STATE;
+    errno_t safec_rc = -1;
+
+    if (func) {
+
+	    err = func(param->type, &(data));
+
+	    if(mfrERR_NONE == err)
+	    {
+                safec_rc = memcpy_s(param->buffer, sizeof(param->buffer), data.buf, data.bufLen);
+                if(safec_rc != EOK)
+                {
+                    ERR_CHK(safec_rc);
+                    if(data.freeBuf)
+                    {
+                        data.freeBuf(data.buf);
+                    }
+                    return IARM_RESULT_INVALID_PARAM;
+                }
+                param->bufLen = data.bufLen;
+                if(data.freeBuf)
+                {
+                    data.freeBuf(data.buf);
+                }
+                retCode = IARM_RESULT_SUCCESS;
+	    }
+    }
+    return retCode;
+#endif
+
 }
 static IARM_Result_t setSerializedData_(void *arg)
 {
@@ -145,6 +187,58 @@ static IARM_Result_t setSerializedData_(void *arg)
 		    LOG("Calling mfrSetSerializedData returned err %d\r\n", err);
 		    retCode = IARM_RESULT_SUCCESS;
 	    }
+    }
+    return retCode;
+#endif
+
+}
+static IARM_Result_t setGammaSerializedData_(void *arg)
+{
+   typedef mfrError_t (*setGammaSerializedData_t)(mfrGammaCalibrationType_t , mfrSerializedData_t *);
+#ifndef RDK_MFRLIB_NAME
+    LOG("Please define RDK_MFRLIB_NAME and Exiting setGammaSerializedData_\r\n");
+
+    return IARM_RESULT_INVALID_STATE;
+#else
+    mfrError_t err = mfrERR_NONE;
+
+    static setGammaSerializedData_t func = 0;
+    mfrSerializedData_t data;
+
+    if (func == 0) {
+        void *dllib = dlopen(RDK_MFRLIB_NAME, RTLD_LAZY);
+        if (dllib) {
+            func = (setGammaSerializedData_t) dlsym(dllib, "mfrSetGammaCalibrationData");
+            if (func) {
+                LOG("setGammaSerializedData_(void) is defined and loaded\r\n");
+            }
+            else {
+                    LOG("setGammaSerializedData_(void) is not defined\r\n");
+                    dlclose(dllib);
+                    return IARM_RESULT_INVALID_STATE;
+            }
+            dlclose(dllib);
+        }
+        else {
+                LOG("Opening RDK_MFRLIB_NAME [%s] failed\r\n", RDK_MFRLIB_NAME);
+                return IARM_RESULT_INVALID_STATE;
+        }
+    }
+
+    IARM_Result_t retCode = IARM_RESULT_INVALID_STATE;
+
+    if (func) {
+            IARM_Bus_MFRLib_GammaCalibrationData_Param_t *param = (IARM_Bus_MFRLib_GammaCalibrationData_Param_t *)arg;
+            data.buf = &param->buffer;
+	    data.bufLen = sizeof(multipointGammaData_t);
+	    data.freeBuf = NULL;
+
+            err = func(param->type, &data);
+
+            if(mfrERR_NONE == err)
+            {
+                    retCode = IARM_RESULT_SUCCESS;
+            }
     }
     return retCode;
 #endif
@@ -574,6 +668,21 @@ IARM_Result_t MFRLib_Start(void)
 		LOG("Error registering call(setSerializedData) in IARM.. error code : %d\n",err);
 		break;
 	}
+
+        err = IARM_Bus_RegisterCall(IARM_BUS_MFRLIB_API_GetGammaCalibrationData,getGammaSerializedData_);
+        if(IARM_RESULT_SUCCESS != err)
+        {
+            LOG("Error registering call(getGammaSerializedData_) in IARM.. error code : %d\n",err);
+            break;
+        }
+      
+        err = IARM_Bus_RegisterCall(IARM_BUS_MFRLIB_API_SetGammaCalibrationData,setGammaSerializedData_);
+        if(IARM_RESULT_SUCCESS != err)
+        {
+            LOG("Error registering call(setGammaSerializedData_) in IARM.. error code : %d\n",err);
+            break;
+        }
+
 	err = IARM_Bus_RegisterCall(IARM_BUS_MFRLIB_API_DeletePDRI, deletePDRI_);
         if(IARM_RESULT_SUCCESS != err)
         {
