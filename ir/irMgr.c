@@ -282,7 +282,7 @@ static void _IrKeyCallback(PLAT_irKey_metadata_t *irKey)
                                                             irKey->type,
                                                             irKey->code);
 #if defined PLATCO || defined PLATCO_REMOTE_SUPPORT
-   if (irKey->tag != XMP_TAG_PLATCO && irKey->tag != XMP_TAG_PLATCOV2)
+   if (irKey->tag != XMP_TAG_PLATCO && irKey->tag < XMP_TAG_PLATCOV2)
    {
       __TIMESTAMP(); LOG("IR Key tag is invalid (0x%x != 0x%x or 0x%x)\n", irKey->tag, XMP_TAG_PLATCO, XMP_TAG_PLATCOV2);
       return;
@@ -304,7 +304,7 @@ static void _IrKeyCallback(PLAT_irKey_metadata_t *irKey)
       }
    }
 #else
-   bool tag_is_valid   = true;
+   bool tag_is_valid   = false;
    bool owner_is_valid = false;
 
    switch (irKey->owner)
@@ -321,10 +321,6 @@ static void _IrKeyCallback(PLAT_irKey_metadata_t *irKey)
 
    switch (irKey->tag)
    {
-      case XMP_TAG_PLATCO:
-      case XMP_TAG_PLATCOV2:
-         tag_is_valid = false;
-         break;
       case XMP_TAG_COMCAST:
       case XMP_TAG_XR11V2:
       case XMP_TAG_XR15V1:
@@ -332,6 +328,10 @@ static void _IrKeyCallback(PLAT_irKey_metadata_t *irKey)
       case XMP_TAG_XR16V1:
       case XMP_TAG_XRAV1:
       case XMP_TAG_XR20V1:
+         tag_is_valid = true;
+         break;
+      case XMP_TAG_PLATCO:
+      case XMP_TAG_PLATCOV2:
          break;
       default:
          __TIMESTAMP(); LOG("Unknown tag field %x\n", irKey->tag);
@@ -350,7 +350,7 @@ static void _IrKeyPairing(PLAT_irKey_metadata_t *irKey)
    ctrlm_main_iarm_call_status_t              status;
    ctrlm_iarm_call_StartPairWithCode_params_t pair_data;
 
-   if ( (irKey->tag != XMP_TAG_PLATCO && irKey->tag != XMP_TAG_PLATCOV2) || irKey->owner != XMP_OWNER_PAIRING)
+   if ( (irKey->tag != XMP_TAG_PLATCO && irKey->tag < XMP_TAG_PLATCOV2) || irKey->owner != XMP_OWNER_PAIRING)
    {
       return;
    }
